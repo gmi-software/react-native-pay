@@ -139,6 +139,8 @@ Stripe's iOS SDK sends the last three only when Apple sets them, and sends Apple
 
 Take the amount and currency from your stored order, never from the request. Give each order one PaymentIntent, created with the order and stored with it, and confirm that PaymentIntent with each token the payer sends. Once it has succeeded, Stripe refuses to confirm it again, so a retry with a new token can't charge twice. After a decline, the PaymentIntent waits for a new payment method, and the payer can retry from the same sheet.
 
+The one exception is a canceled PaymentIntent. Stripe cancels it when a failed attempt reaches its confirmation limit, or when it expires, and a canceled PaymentIntent can't be confirmed again. It can't charge either, so replace it with a new one for the same order. Derive the new one's idempotency key from the canceled one, so two requests that both find it canceled get the same replacement, not one each.
+
 ```ts no-check
 import express from 'express'
 import Stripe from 'stripe'
@@ -148,7 +150,7 @@ const app = express()
 app.use(express.json())
 
 // Called by /orders when it creates the order, once per order.
-async function createPaymentIntent(order: Order) {
+async function createPaymentIntent(order: Order, idempotencyKey = `order-${order.id}-intent`) {
   const intent = await stripe.paymentIntents.create(
     {
       amount: order.amountMinor, // stored in the currency's minor unit
@@ -156,9 +158,19 @@ async function createPaymentIntent(order: Order) {
       payment_method_types: ['card'],
       metadata: { orderId: order.id },
     },
-    { idempotencyKey: `order-${order.id}-intent` }
+    { idempotencyKey }
   )
   await orders.update(order.id, { paymentIntentId: intent.id })
+  return intent
+}
+
+// The order's PaymentIntent, replaced if Stripe canceled it. The key names
+// the canceled one: a new key, so Stripe doesn't return the canceled one
+// again, and the same key for every request that replaces it.
+async function paymentIntentFor(order: Order) {
+  const intent = await stripe.paymentIntents.retrieve(order.paymentIntentId)
+  if (intent.status !== 'canceled') return intent
+  return createPaymentIntent(order, `order-${order.id}-after-${intent.id}`)
 }
 
 // Apple's PKPaymentNetwork names for the networks you accept.
@@ -187,7 +199,7 @@ app.post('/payments/stripe/wallet', async (req, res) => {
   const order = await orders.findForUser(orderId, req.user.id)
   if (!order) return res.status(404).json({ error: 'Order not found' })
 
-  const current = await stripe.paymentIntents.retrieve(order.paymentIntentId)
+  const current = await paymentIntentFor(order)
   if (current.status === 'succeeded') return res.json({ success: true })
 
   let tokenId: string
@@ -202,11 +214,13 @@ app.post('/payments/stripe/wallet', async (req, res) => {
   try {
     // Same as payment_method_data[type]=card&payment_method_data[card][token]=tok_…
     intent = await stripe.paymentIntents.confirm(
-      order.paymentIntentId,
+      current.id,
       { payment_method_data: { type: 'card', card: { token: tokenId } } } as Stripe.PaymentIntentConfirmParams,
-      // One key per token. The PaymentIntent's state, not this key, is what
-      // stops a second charge: on iOS every request creates a new tok_.
-      { idempotencyKey: `order-${order.id}-${tokenId}` }
+      // One key per PaymentIntent and token, so a replacement isn't answered
+      // with the canceled one's result. The PaymentIntent's state, not this
+      // key, is what stops a second charge: on iOS every request creates a
+      // new tok_.
+      { idempotencyKey: `${current.id}-${tokenId}` }
     )
   } catch (error) {
     if (error instanceof Stripe.errors.StripeCardError) {
@@ -220,7 +234,8 @@ app.post('/payments/stripe/wallet', async (req, res) => {
     })
   }
   if (intent.status !== 'succeeded') {
-    // For example requires_action, for a card that needs 3-D Secure.
+    // For example requires_action, for a card that needs 3-D Secure, or
+    // canceled, which the next attempt replaces in paymentIntentFor.
     return res.status(402).json({ error: 'The payment was not completed.' })
   }
 
@@ -237,7 +252,7 @@ app.post('/payments/stripe/wallet', async (req, res) => {
 
 Stripe's API reference documents a token in the `card` hash of [`POST /v1/payment_methods`](https://docs.stripe.com/api/payment_methods/create), but doesn't list `card` under a PaymentIntent's `payment_method_data`. Stripe's Android SDK confirms PaymentIntents with this `payment_method_data` hash from the app, with the publishable key. If Stripe refuses it from your server, create a PaymentMethod from the token first (`type=card&card[token]=tok_…`) and confirm with its ID as `payment_method`.
 
-`stripe.paymentIntents.create` with `confirm: true` and the same `payment_method_data` charges in one call. Without a PaymentIntent stored per order, though, two attempts with different tokens would create two PaymentIntents and could both succeed.
+`stripe.paymentIntents.create` with `confirm: true` and the same `payment_method_data` charges in one call. Without a PaymentIntent stored per order, though, two attempts with different tokens would create two PaymentIntents and could both succeed. A replacement can't succeed alongside the one it replaces, because that one is canceled.
 
 Treat Stripe's `payment_intent.succeeded` webhook as the final state of the order: a response can get lost after the charge.
 
@@ -260,5 +275,5 @@ See [Card authentication and 3-D Secure](/docs/setup/android-google-pay#card-aut
 - Keep the secret key on the server. The app only holds the publishable key.
 - Never log `paymentData` or the Stripe token.
 - Take the amount and currency from the order, and check that the order belongs to the user.
-- One PaymentIntent per order; don't create one per attempt.
+- One PaymentIntent per order; don't create one per attempt. Replace it only when Stripe has canceled it.
 - Use the webhook, not the app's `PaymentResult`, as proof of payment.
