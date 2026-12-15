@@ -139,7 +139,7 @@ Stripe's iOS SDK sends the last three only when Apple sets them, and sends Apple
 
 Take the amount and currency from your stored order, never from the request. Give each order one PaymentIntent, created with the order and stored with it, and confirm that PaymentIntent with each token the payer sends. Once it has succeeded, Stripe refuses to confirm it again, so a retry with a new token can't charge twice. After a decline, the PaymentIntent waits for a new payment method, and the payer can retry from the same sheet.
 
-The one exception is a canceled PaymentIntent. Stripe cancels it when a failed attempt reaches its confirmation limit, or when it expires, and a canceled PaymentIntent can't be confirmed again. It can't charge either, so replace it with a new one for the same order. Derive the new one's idempotency key from the canceled one, so two requests that both find it canceled get the same replacement, not one each.
+The one exception is a canceled PaymentIntent. Stripe cancels it when a failed attempt reaches its confirmation limit, or when it expires, and a canceled PaymentIntent can't be confirmed again. It can't charge either, so replace it with a new one for the same order. Derive the new one's idempotency key from the canceled one, so two requests that both find it canceled get the same replacement, not one each. Store it only if the order still points at the canceled one, so a slow request can't put back an older PaymentIntent over a newer one that has already been paid.
 
 ```ts no-check
 import express from 'express'
@@ -149,9 +149,8 @@ const stripe = new Stripe(process.env.STRIPE_SECRET_KEY!)
 const app = express()
 app.use(express.json())
 
-// Called by /orders when it creates the order, once per order.
-async function createPaymentIntent(order: Order, idempotencyKey = `order-${order.id}-intent`) {
-  const intent = await stripe.paymentIntents.create(
+function createIntent(order: Order, idempotencyKey: string) {
+  return stripe.paymentIntents.create(
     {
       amount: order.amountMinor, // stored in the currency's minor unit
       currency: order.currency.toLowerCase(),
@@ -160,17 +159,33 @@ async function createPaymentIntent(order: Order, idempotencyKey = `order-${order
     },
     { idempotencyKey }
   )
+}
+
+// Called by /orders when it creates the order, once per order.
+async function createPaymentIntent(order: Order) {
+  const intent = await createIntent(order, `order-${order.id}-intent`)
   await orders.update(order.id, { paymentIntentId: intent.id })
-  return intent
 }
 
 // The order's PaymentIntent, replaced if Stripe canceled it. The key names
 // the canceled one: a new key, so Stripe doesn't return the canceled one
 // again, and the same key for every request that replaces it.
 async function paymentIntentFor(order: Order) {
-  const intent = await stripe.paymentIntents.retrieve(order.paymentIntentId)
-  if (intent.status !== 'canceled') return intent
-  return createPaymentIntent(order, `order-${order.id}-after-${intent.id}`)
+  const stored = await stripe.paymentIntents.retrieve(order.paymentIntentId)
+  if (stored.status !== 'canceled') return stored
+  const replacement = await createIntent(order, `order-${order.id}-after-${stored.id}`)
+  // Compare-and-set, such as
+  //   UPDATE orders SET payment_intent_id = :to
+  //   WHERE id = :id AND payment_intent_id = :from
+  // returning the ID stored afterwards: ours, or a newer one that another
+  // request stored first. An unused replacement is never confirmed.
+  const storedId = await orders.replacePaymentIntent(order.id, {
+    from: stored.id,
+    to: replacement.id,
+  })
+  return storedId === replacement.id
+    ? replacement
+    : stripe.paymentIntents.retrieve(storedId)
 }
 
 // Apple's PKPaymentNetwork names for the networks you accept.
@@ -198,6 +213,7 @@ app.post('/payments/stripe/wallet', async (req, res) => {
   const { platform, token, orderId } = req.body
   const order = await orders.findForUser(orderId, req.user.id)
   if (!order) return res.status(404).json({ error: 'Order not found' })
+  if (order.status === 'paid') return res.json({ success: true })
 
   const current = await paymentIntentFor(order)
   if (current.status === 'succeeded') return res.json({ success: true })
@@ -227,11 +243,17 @@ app.post('/payments/stripe/wallet', async (req, res) => {
       // A decline: the payer can try another card in the same sheet.
       return res.status(402).json({ error: 'Your card was declined.' })
     }
-    // A lost or failed response: the charge may have gone through. The
-    // webhook settles the order, and the next /orders call returns it paid.
-    return res.status(502).json({
-      error: 'We could not confirm the payment. Check your order before you pay again.',
-    })
+    // A lost or failed response, or another request paid this
+    // PaymentIntent first, so Stripe refused to confirm it again: ask Stripe.
+    const latest = await stripe.paymentIntents.retrieve(current.id).catch(() => null)
+    if (latest?.status !== 'succeeded') {
+      // The charge may still have gone through. The webhook settles the
+      // order, and the next /orders call returns it paid.
+      return res.status(502).json({
+        error: 'We could not confirm the payment. Check your order before you pay again.',
+      })
+    }
+    intent = latest
   }
   if (intent.status !== 'succeeded') {
     // For example requires_action, for a card that needs 3-D Secure, or
@@ -275,5 +297,5 @@ See [Card authentication and 3-D Secure](/docs/setup/android-google-pay#card-aut
 - Keep the secret key on the server. The app only holds the publishable key.
 - Never log `paymentData` or the Stripe token.
 - Take the amount and currency from the order, and check that the order belongs to the user.
-- One PaymentIntent per order; don't create one per attempt. Replace it only when Stripe has canceled it.
+- One PaymentIntent per order; don't create one per attempt. Replace it only when Stripe has canceled it, and only while the order still points at the canceled one.
 - Use the webhook, not the app's `PaymentResult`, as proof of payment.
