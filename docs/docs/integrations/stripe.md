@@ -190,26 +190,48 @@ app.post('/payments/stripe/wallet', async (req, res) => {
   const current = await stripe.paymentIntents.retrieve(order.paymentIntentId)
   if (current.status === 'succeeded') return res.json({ success: true })
 
+  let tokenId: string
   try {
-    const tokenId = await stripeTokenId(platform, token)
+    tokenId = await stripeTokenId(platform, token)
+  } catch {
+    // Nothing was charged.
+    return res.status(400).json({ error: 'The payment could not be processed.' })
+  }
+
+  let intent: Stripe.PaymentIntent
+  try {
     // Same as payment_method_data[type]=card&payment_method_data[card][token]=tok_…
-    const intent = await stripe.paymentIntents.confirm(
+    intent = await stripe.paymentIntents.confirm(
       order.paymentIntentId,
       { payment_method_data: { type: 'card', card: { token: tokenId } } } as Stripe.PaymentIntentConfirmParams,
       // One key per token. The PaymentIntent's state, not this key, is what
       // stops a second charge: on iOS every request creates a new tok_.
       { idempotencyKey: `order-${order.id}-${tokenId}` }
     )
-    if (intent.status !== 'succeeded') {
-      // For example requires_action, for a card that needs 3-D Secure.
-      return res.status(402).json({ error: 'The payment was not completed.' })
-    }
-    await orders.markPaid(order.id)
-    res.json({ success: true })
   } catch (error) {
-    // A decline: the payer can try another card in the same sheet.
-    res.status(402).json({ error: 'Your card was declined.' })
+    if (error instanceof Stripe.errors.StripeCardError) {
+      // A decline: the payer can try another card in the same sheet.
+      return res.status(402).json({ error: 'Your card was declined.' })
+    }
+    // A lost or failed response: the charge may have gone through. The
+    // webhook settles the order, and the next /orders call returns it paid.
+    return res.status(502).json({
+      error: 'We could not confirm the payment. Check your order before you pay again.',
+    })
   }
+  if (intent.status !== 'succeeded') {
+    // For example requires_action, for a card that needs 3-D Secure.
+    return res.status(402).json({ error: 'The payment was not completed.' })
+  }
+
+  // Stripe has charged the card, so answer success even if saving fails:
+  // the payment_intent.succeeded webhook marks the order paid later.
+  try {
+    await orders.markPaid(order.id)
+  } catch (error) {
+    console.error('Paid, but the order was not updated', order.id, error)
+  }
+  res.json({ success: true })
 })
 ```
 

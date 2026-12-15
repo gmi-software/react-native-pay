@@ -644,6 +644,30 @@ class GooglePayRequestBuilderTest {
     }
 
     @Test
+    fun gatewayParameters_rejectKeysThatTrimToTheSameKeyInEitherOrder() {
+        listOf(
+            "gateway" to listOf(" gateway" to "adyen", "gateway" to "stripe"),
+            "gatewayMerchantId" to listOf("gatewayMerchantId " to "acct_2", "gatewayMerchantId" to "acct_1"),
+            "stripe:publishableKey" to listOf("stripe:publishableKey" to "pk_a", " stripe:publishableKey" to "pk_b")
+        ).forEach { (key, entries) ->
+            listOf(entries, entries.reversed()).forEach { ordered ->
+                assertEquals(
+                    "googlePayGatewayParameters has the key \"$key\" more than once, counting surrounding spaces",
+                    gatewayError(
+                        paymentRequest(
+                            coffee,
+                            googlePayGateway = "stripe",
+                            googlePayGatewayMerchantId = "acct_1",
+                            googlePayGatewayParameters = linkedMapOf(*ordered.toTypedArray())
+                        ),
+                        WalletConstants.ENVIRONMENT_TEST
+                    )
+                )
+            }
+        }
+    }
+
+    @Test
     fun gatewayParameters_areIgnoredForDirect() {
         val json = build(
             paymentRequest(

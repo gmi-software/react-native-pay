@@ -132,6 +132,7 @@ const request = createPaymentRequest({
 The rules, checked on Android in every environment before the sheet opens, fail the payment with `code: 'CONFIGURATION'`:
 
 - A blank key or value. The `error` contains `googlePayGatewayParameters must not have a blank key` or `googlePayGatewayParameters["<key>"] must not be blank`.
+- Two keys that are the same once trimmed, such as `'gateway'` and `' gateway'`: `googlePayGatewayParameters has the key "<key>" more than once, counting surrounding spaces`.
 - A non-empty map without `googlePayGateway`: `googlePayGateway is required with googlePayGatewayParameters`.
 - A `gateway` key that differs from `googlePayGateway`, or a `gatewayMerchantId` key that differs from `googlePayGatewayMerchantId` when that is set: set them with their own fields. A key that matches is accepted.
 

@@ -257,17 +257,23 @@ object GooglePayRequestBuilder {
         }
 
     /**
-     * A blank key or value, and a `gateway` or `gatewayMerchantId` key that
-     * contradicts its own field, fail in every environment.
+     * A blank key or value, two keys that are the same once trimmed, and a
+     * `gateway` or `gatewayMerchantId` key that contradicts its own field,
+     * fail in every environment.
      */
     private fun validateGatewayParameters(request: PaymentRequest) {
         val parameters = request.googlePayGatewayParameters ?: return
+        val keys = mutableSetOf<String>()
         parameters.forEach { (key, value) ->
             require(key.isNotBlank()) {
                 "googlePayGatewayParameters must not have a blank key"
             }
             require(value.isNotBlank()) {
                 "googlePayGatewayParameters[\"${key.trim()}\"] must not be blank"
+            }
+            // Trimming would otherwise keep one of them, depending on the order.
+            require(keys.add(key.trim())) {
+                "googlePayGatewayParameters has the key \"${key.trim()}\" more than once, counting surrounding spaces"
             }
         }
         if (parameters.isEmpty()) return
