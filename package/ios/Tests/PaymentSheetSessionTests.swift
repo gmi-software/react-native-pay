@@ -83,6 +83,7 @@ final class PaymentSheetSessionTests: XCTestCase {
             googlePayEnvironment: nil,
             googlePayGateway: nil,
             googlePayGatewayMerchantId: nil,
+            googlePayGatewayParameters: nil,
             googlePayTokenization: nil,
             googlePayAllowedAuthMethods: nil,
             googlePayAllowPrepaidCards: nil,

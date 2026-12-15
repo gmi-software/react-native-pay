@@ -90,6 +90,7 @@ interface PaymentRequest {
   googlePayEnvironment?: 'TEST' | 'PRODUCTION'
   googlePayGateway?: string
   googlePayGatewayMerchantId?: string
+  googlePayGatewayParameters?: Record<string, string> // merged into the tokenization parameters
   googlePayTokenization?: GooglePayTokenization // default: gateway
   googlePayAllowedAuthMethods?: string[] // GooglePayAuthMethod values
   googlePayAllowPrepaidCards?: boolean // default: true
@@ -110,7 +111,35 @@ Without `googlePayEnvironment`, Android uses `'TEST'`. When it is omitted, an An
 
 `supportedNetworks` takes [`PaymentNetwork`](#paymentnetwork) names, matched ignoring case, and limits the cards the payer can choose on both platforms. A name that is not a `PaymentNetwork` fails the payment with `code: 'CONFIGURATION'` and an `error` that contains `Unknown payment network "<value>". Use a PaymentNetwork value such as "visa" or "mastercard"`. A network the platform does not offer is left out, so one cross-platform list works: Android drops `cartesBancaires`, for example. The payment fails when no network is left.
 
-`googlePayTokenization` sets who encrypts the Google Pay token: your gateway, from `googlePayGateway` and `googlePayGatewayMerchantId`, or your own server with `'direct'`. See [`GooglePayTokenization`](#googlepaytokenization). Omitted, it is `'gateway'`. Android only.
+`googlePayGateway`, `googlePayGatewayMerchantId` and `googlePayGatewayParameters` become the card's `tokenizationSpecification.parameters` for `'gateway'` tokenization. Android sends `gateway`, `gatewayMerchantId` when you set it, and each key of `googlePayGatewayParameters`, with keys and values trimmed. Use the map for gateways that take other parameters, such as Stripe, which takes `stripe:version` and `stripe:publishableKey` and no `gatewayMerchantId` (see the [Stripe cookbook](/docs/integrations/stripe)):
+
+```ts
+import { createPaymentRequest } from '@gmisoftware/react-native-pay'
+
+const request = createPaymentRequest({
+  amount: '10.00',
+  label: 'Order',
+  googlePayGateway: 'stripe',
+  googlePayGatewayParameters: {
+    'stripe:version': '2018-10-31',
+    'stripe:publishableKey': 'pk_test_123',
+  },
+})
+// tokenizationSpecification.parameters:
+// {"gateway":"stripe","stripe:version":"2018-10-31","stripe:publishableKey":"pk_test_123"}
+```
+
+The rules, checked on Android in every environment before the sheet opens, fail the payment with `code: 'CONFIGURATION'`:
+
+- A blank key or value. The `error` contains `googlePayGatewayParameters must not have a blank key` or `googlePayGatewayParameters["<key>"] must not be blank`.
+- A non-empty map without `googlePayGateway`: `googlePayGateway is required with googlePayGatewayParameters`.
+- A `gateway` key that differs from `googlePayGateway`, or a `gatewayMerchantId` key that differs from `googlePayGatewayMerchantId` when that is set: set them with their own fields. A key that matches is accepted.
+
+A value that isn't a string fails on both platforms, since the request can't reach native code: `googlePayGatewayParameters["<key>"] must be a string`. iOS ignores the rest, and so does `'direct'` tokenization.
+
+In `TEST`, when you set neither `googlePayGatewayMerchantId` nor a non-empty `googlePayGatewayParameters`, Android sends Google's `example` gateway values (`exampleGatewayMerchantId`, and `example` without `googlePayGateway`). In `PRODUCTION`, `'gateway'` tokenization requires `googlePayMerchantId`, `googlePayGateway`, and either `googlePayGatewayMerchantId` or a non-empty `googlePayGatewayParameters`; otherwise the `error` contains, for example, `googlePayGatewayMerchantId or googlePayGatewayParameters is required in PRODUCTION`.
+
+`googlePayTokenization` sets who encrypts the Google Pay token: your gateway, from the gateway fields above, or your own server with `'direct'`. See [`GooglePayTokenization`](#googlepaytokenization). Omitted, it is `'gateway'`. Android only.
 
 `googlePayAllowedAuthMethods` takes [`GooglePayAuthMethod`](#googlepayauthmethod) values and defaults to both. Android only.
 
@@ -484,10 +513,10 @@ interface GooglePayTokenization {
 }
 ```
 
-- `'gateway'` — Google encrypts the token for your payment gateway, named by `googlePayGateway` and `googlePayGatewayMerchantId`. Google Pay calls it `PAYMENT_GATEWAY`. The same request as leaving `googlePayTokenization` out; `publicKey` is ignored.
+- `'gateway'` — Google encrypts the token for your payment gateway, named by `googlePayGateway` with `googlePayGatewayMerchantId` or `googlePayGatewayParameters`. Google Pay calls it `PAYMENT_GATEWAY`. The same request as leaving `googlePayTokenization` out; `publicKey` is ignored.
 - `'direct'` — Google encrypts the token with your own public key, and your server decrypts it. Sent as `{"type":"DIRECT","parameters":{"protocolVersion":"ECv2","publicKey":"<publicKey>"}}`; the gateway fields are ignored. It needs Google's approval and PCI DSS compliance. See [Decrypt the token yourself](/docs/guides/server-processing#decrypt-the-token-yourself-google-pay-direct).
 
-With `'direct'`, a missing or blank `publicKey` fails the payment with `code: 'CONFIGURATION'` and an `error` that contains `googlePayTokenization.publicKey is required for 'direct' tokenization`, in `TEST` too: unlike the gateway, there is no example key to fall back to. In `PRODUCTION`, `'direct'` still needs `googlePayMerchantId`, but not `googlePayGateway` or `googlePayGatewayMerchantId`. Another `type` fails the payment on both platforms with `code: 'CONFIGURATION'`. iOS ignores the rest.
+With `'direct'`, a missing or blank `publicKey` fails the payment with `code: 'CONFIGURATION'` and an `error` that contains `googlePayTokenization.publicKey is required for 'direct' tokenization`, in `TEST` too: unlike the gateway, there is no example key to fall back to. In `PRODUCTION`, `'direct'` still needs `googlePayMerchantId`, but no gateway field. It ignores `googlePayGatewayParameters`, even a blank value. Another `type` fails the payment on both platforms with `code: 'CONFIGURATION'`. iOS ignores the rest.
 
 ---
 

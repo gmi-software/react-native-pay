@@ -67,7 +67,7 @@ In `TEST`, Google Pay shows a [suite of test cards](https://developers.google.co
 
 In `TEST`, the sheet always labels you as an unverified merchant.
 
-**Get a token your gateway accepts.** If you leave `googlePayGateway` and `googlePayGatewayMerchantId` empty in `TEST`, the library sends Google's `example` gateway with `exampleGatewayMerchantId`. Google says the `example` gateway [returns no card data capable of a transaction](https://developers.google.com/pay/api/android/guides/tutorial), so your server can't charge it. To send a token to your gateway's test environment, set its test values:
+**Get a token your gateway accepts.** If you leave `googlePayGateway`, `googlePayGatewayMerchantId` and `googlePayGatewayParameters` empty in `TEST`, the library sends Google's `example` gateway with `exampleGatewayMerchantId`. Google says the `example` gateway [returns no card data capable of a transaction](https://developers.google.com/pay/api/android/guides/tutorial), so your server can't charge it. To send a token to your gateway's test environment, set its test values:
 
 ```ts
 import { usePaymentCheckout } from '@gmisoftware/react-native-pay'
@@ -79,13 +79,13 @@ usePaymentCheckout({
 })
 ```
 
-Some gateways, such as Stripe, Braintree, and Adyen, show their own test cards in the sheet when the request carries their test parameters, and their test environment returns realistic responses. The library sends only `gateway` and `gatewayMerchantId` as tokenization parameters, so check [your gateway's entry](https://developers.google.com/pay/api/android/reference/request-objects#gateway) for the parameters it expects.
+Some gateways, such as Stripe, Braintree, and Adyen, show their own test cards in the sheet when the request carries their test parameters, and their test environment returns realistic responses. Check [your gateway's entry](https://developers.google.com/pay/api/android/reference/request-objects#gateway) for the parameters it expects, and pass any besides `gateway` and `gatewayMerchantId` as `googlePayGatewayParameters`. Stripe, for example, takes its test publishable key (see the [Stripe cookbook](/docs/integrations/stripe)).
 
 **What `TEST` can't verify:**
 
 - **Availability.** With `existingPaymentMethodRequired`, `isReadyToPay` [always returns `true` in `TEST`](https://developers.google.com/pay/api/android/reference/request-objects#IsReadyToPayRequest), so `hasActiveCard` is `true` even with no card. An emulator with no Google account signed in answers `false` instead. You can't test the "no card" path of a signed-in user in `TEST`.
 - **A live charge.** `TEST` tokens never carry real card data. With your gateway's test values, its test environment can process them, but nothing is charged.
-- **Your production request.** The library sends `googlePayMerchantId` and requires `googlePayMerchantId`, `googlePayGateway`, and `googlePayGatewayMerchantId` only in `PRODUCTION`; with [`'direct'` tokenization](/docs/setup/android-google-pay#direct-tokenization) it requires `googlePayMerchantId` and no gateway values. A missing value fails with, for example, `googlePayMerchantId is required in PRODUCTION`, which you only see in a `PRODUCTION` build.
+- **Your production request.** The library sends `googlePayMerchantId` and requires `googlePayMerchantId`, `googlePayGateway`, and `googlePayGatewayMerchantId` or `googlePayGatewayParameters` only in `PRODUCTION`; with [`'direct'` tokenization](/docs/setup/android-google-pay#direct-tokenization) it requires `googlePayMerchantId` and no gateway values. A missing value fails with, for example, `googlePayMerchantId is required in PRODUCTION`, which you only see in a `PRODUCTION` build.
 
 ### Production access
 

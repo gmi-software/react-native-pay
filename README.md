@@ -147,7 +147,7 @@ Add the Google Pay plugin to your `app.json` or `app.config.js`:
 2. **Register Your App** (Production Only):
    - Submit your app for Google Pay approval
    - Provide screenshots and business information
-   - Get your production gateway merchant ID from your payment processor
+   - Get your production gateway values from your payment processor: a gateway merchant ID, or parameters such as Stripe's publishable key
 
 #### 3. Run Prebuild (Expo)
 
@@ -307,7 +307,7 @@ The **[`docs/`](docs/)** directory contains the full technical documentation (Do
 
 ### Google Pay Configuration
 
-For Google Pay, you need to configure your payment gateway:
+For Google Pay, you need to configure your payment gateway. Most gateways identify you with a gateway merchant ID:
 
 ```typescript
 import { usePaymentCheckout } from "@gmisoftware/react-native-pay";
@@ -319,10 +319,28 @@ const checkout = usePaymentCheckout({
   // Google Pay specific
   googlePayMerchantId: "your_google_pay_merchant_id",
   googlePayEnvironment: "TEST", // or 'PRODUCTION'
-  googlePayGateway: "stripe",
-  googlePayGatewayMerchantId: "your_stripe_merchant_id",
+  googlePayGateway: "adyen",
+  googlePayGatewayMerchantId: "your_gateway_merchant_id",
 });
 ```
+
+Some gateways take other tokenization parameters instead. Pass them as `googlePayGatewayParameters`, which the library merges into the card's `tokenizationSpecification.parameters` next to `gateway`. Stripe, for example, takes its API version and your publishable key, and no `gatewayMerchantId`:
+
+```typescript
+import { usePaymentCheckout } from "@gmisoftware/react-native-pay";
+
+const checkout = usePaymentCheckout({
+  googlePayMerchantId: "your_google_pay_merchant_id",
+  googlePayEnvironment: "PRODUCTION",
+  googlePayGateway: "stripe",
+  googlePayGatewayParameters: {
+    "stripe:version": "2018-10-31",
+    "stripe:publishableKey": "pk_live_...", // pk_test_... with TEST
+  },
+});
+```
+
+`googlePayGatewayParameters` needs `googlePayGateway`. A `gateway` or `gatewayMerchantId` key in it must match `googlePayGateway` or `googlePayGatewayMerchantId` when that is set, and a blank key or value fails the payment with `code: 'CONFIGURATION'`. In `PRODUCTION`, the library requires `googlePayMerchantId`, `googlePayGateway`, and either `googlePayGatewayMerchantId` or a non-empty `googlePayGatewayParameters`. Android only; iOS ignores it, as does [`'direct'` tokenization](https://gmi-software.github.io/react-native-pay/docs/setup/android-google-pay#direct-tokenization). For the whole Stripe flow, see the [Stripe cookbook](https://gmi-software.github.io/react-native-pay/docs/integrations/stripe).
 
 Without `googlePayEnvironment`, Google Pay runs in `TEST`, in release builds too, and a release build logs a warning once per app run when a payment starts (not on the availability check). Set `'PRODUCTION'` for live payments.
 
@@ -330,7 +348,7 @@ Without `merchantName`, the Google Pay sheet shows your app's label. If any cart
 
 #### Supported Payment Gateways
 
-- **Stripe** - `googlePayGateway: 'stripe'`
+- **Stripe** - `googlePayGateway: 'stripe'` with `googlePayGatewayParameters`, see above
 - **Braintree** - `googlePayGateway: 'braintree'`
 - **Square** - `googlePayGateway: 'square'`
 - **Adyen** - `googlePayGateway: 'adyen'`
@@ -363,6 +381,7 @@ interface UsePaymentCheckoutConfig {
   googlePayEnvironment?: "TEST" | "PRODUCTION";
   googlePayGateway?: string;
   googlePayGatewayMerchantId?: string;
+  googlePayGatewayParameters?: Record<string, string>; // extra tokenization parameters, e.g. Stripe's
   googlePayTokenization?: GooglePayTokenization; // Default: gateway. { type: "direct", publicKey } to decrypt yourself
   googlePayAllowedAuthMethods?: GooglePayAuthMethod[]; // Default: ['PAN_ONLY', 'CRYPTOGRAM_3DS']
   googlePayAllowPrepaidCards?: boolean; // false leaves prepaid cards out. Default: true
@@ -429,8 +448,8 @@ const checkout = usePaymentCheckout({
   countryCode: "US",
   googlePayMerchantId: "your_google_pay_merchant_id",
   googlePayEnvironment: "TEST",
-  googlePayGateway: "stripe",
-  googlePayGatewayMerchantId: "your_stripe_merchant_id",
+  googlePayGateway: "adyen",
+  googlePayGatewayMerchantId: "your_gateway_merchant_id",
 });
 
 // Add single item
@@ -709,8 +728,8 @@ const request = createPaymentRequest({
   currencyCode: "USD",
   googlePayMerchantId: "your_google_pay_merchant_id",
   googlePayEnvironment: "TEST",
-  googlePayGateway: "stripe",
-  googlePayGatewayMerchantId: "your_merchant_id",
+  googlePayGateway: "adyen",
+  googlePayGatewayMerchantId: "your_gateway_merchant_id",
 });
 // request.paymentItems[0].amount === "29.99"
 ```
@@ -813,6 +832,7 @@ interface PaymentRequest {
   googlePayEnvironment?: "TEST" | "PRODUCTION";
   googlePayGateway?: string;
   googlePayGatewayMerchantId?: string;
+  googlePayGatewayParameters?: Record<string, string>; // merged into tokenizationSpecification.parameters
   googlePayTokenization?: GooglePayTokenization; // who encrypts the token
   googlePayAllowedAuthMethods?: string[]; // GooglePayAuthMethod values
   googlePayAllowPrepaidCards?: boolean; // false leaves prepaid cards out
@@ -1065,8 +1085,8 @@ const paymentRequest = createPaymentRequest({
   currencyCode: 'USD',
   googlePayMerchantId: 'your_google_pay_merchant_id',
   googlePayEnvironment: 'PRODUCTION',
-  googlePayGateway: 'stripe',
-  googlePayGatewayMerchantId: 'your_merchant_id',
+  googlePayGateway: 'adyen',
+  googlePayGatewayMerchantId: 'your_gateway_merchant_id',
 })
 
 // 3. Handle payment
@@ -1239,7 +1259,7 @@ app.post("/process-payment", async (req, res) => {
 });
 ```
 
-The app's `PaymentResult` is not proof of payment: your server is the source of truth for the amount and the charge. For Stripe, follow its [Apple Pay](https://docs.stripe.com/apple-pay) and [Google Pay](https://docs.stripe.com/google-pay) guides to turn the token into a payment; see also [Server processing](https://gmi-software.github.io/react-native-pay/docs/guides/server-processing).
+The app's `PaymentResult` is not proof of payment: your server is the source of truth for the amount and the charge. For Stripe, the [Stripe cookbook](https://gmi-software.github.io/react-native-pay/docs/integrations/stripe) turns the token into a payment; see also [Server processing](https://gmi-software.github.io/react-native-pay/docs/guides/server-processing).
 
 ---
 

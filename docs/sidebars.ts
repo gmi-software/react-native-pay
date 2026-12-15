@@ -22,6 +22,7 @@ const sidebars: SidebarsConfig = {
       items: ['payment-flow', 'guides/server-processing'],
     },
     'integrations/przelewy24',
+    'integrations/stripe',
     {
       type: 'category',
       label: 'API Reference',

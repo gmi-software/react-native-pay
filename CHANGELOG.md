@@ -6,6 +6,19 @@ All notable changes to this project are documented in this file.
 
 ### Added
 
+- **`googlePayGatewayParameters`** in `PaymentRequest` and the `usePaymentCheckout` config: extra
+  keys merged into the card's `tokenizationSpecification.parameters` for `'gateway'` tokenization,
+  for gateways that don't use `gatewayMerchantId`. Stripe needs it: `googlePayGateway: 'stripe'` with
+  `{ 'stripe:version': '2018-10-31', 'stripe:publishableKey': 'pk_live_…' }` now sends what Stripe
+  expects, with no `gatewayMerchantId`, where the library used to send only `gateway` and
+  `gatewayMerchantId` and the token couldn't be charged. In `PRODUCTION`, `'gateway'` tokenization
+  now requires `googlePayGatewayMerchantId` or a non-empty `googlePayGatewayParameters`, instead of
+  always `googlePayGatewayMerchantId`. On Android, in every environment, the parameters need
+  `googlePayGateway`, a blank key or value fails with `code: 'CONFIGURATION'`, and a `gateway` or
+  `gatewayMerchantId` key must match its own field when that is set. In `TEST`, the `example`
+  gateway's merchant ID is sent only when neither is given. A value that isn't a string fails on
+  both platforms. Requests without the field are unchanged. Android only; iOS and `'direct'`
+  tokenization ignore it.
 - **`googlePayAssuranceDetailsRequired`** in `PaymentRequest` and the `usePaymentCheckout` config.
   `true` sends Google Pay's `assuranceDetailsRequired` in the payment request, and the token's
   `paymentMethod.assuranceDetails` (`GooglePayAssuranceDetails`: `accountVerified`,
@@ -207,6 +220,11 @@ All notable changes to this project are documented in this file.
 
 ### Docs
 
+- A [Stripe cookbook](https://gmi-software.github.io/react-native-pay/docs/integrations/stripe):
+  Google Pay with Stripe's tokenization parameters, Apple Pay with a certificate from Stripe's
+  request, turning either token into a Stripe token, and one PaymentIntent per order. The README
+  and the Android setup page no longer show Stripe with a `googlePayGatewayMerchantId`, which
+  Stripe doesn't use.
 - The README backend sample no longer reads `charge` out of scope, and takes the amount from the
   order on the server. The Przelewy24 client gets the amount from the server and charges in
   `onAuthorize`.

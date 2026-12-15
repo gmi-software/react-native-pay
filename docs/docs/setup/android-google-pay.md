@@ -27,7 +27,7 @@ For production, Google must also approve your app in the Google Pay & Wallet Con
 
 ## 3. Gateway configuration (in app code)
 
-Google Pay needs a **Google Pay merchant ID** for production, plus your **payment gateway** details (Stripe, Braintree, etc.) and **gateway merchant ID**. Configure them in `usePaymentCheckout` (or in your `PaymentRequest`):
+Google Pay needs a **Google Pay merchant ID** for production, plus your **payment gateway** details: the gateway's identifier and what it needs to know who you are, usually a **gateway merchant ID**. Configure them in `usePaymentCheckout` (or in your `PaymentRequest`):
 
 ```ts
 import { usePaymentCheckout } from '@gmisoftware/react-native-pay'
@@ -38,16 +38,34 @@ usePaymentCheckout({
   countryCode: 'US',
   googlePayMerchantId: 'your_google_pay_merchant_id',
   googlePayEnvironment: 'TEST',   // or 'PRODUCTION'
-  googlePayGateway: 'stripe',    // or braintree, square, adyen, etc.
-  googlePayGatewayMerchantId: 'your_stripe_merchant_id',
+  googlePayGateway: 'adyen',     // or braintree, square, etc.
+  googlePayGatewayMerchantId: 'your_gateway_merchant_id',
 })
 ```
+
+Some gateways take other parameters instead of, or besides, `gatewayMerchantId`. Pass them as `googlePayGatewayParameters`, which the library merges into the card's `tokenizationSpecification.parameters`. Stripe, for example, takes its API version and your publishable key:
+
+```ts
+import { usePaymentCheckout } from '@gmisoftware/react-native-pay'
+
+usePaymentCheckout({
+  googlePayMerchantId: 'your_google_pay_merchant_id',
+  googlePayEnvironment: 'PRODUCTION',
+  googlePayGateway: 'stripe',
+  googlePayGatewayParameters: {
+    'stripe:version': '2018-10-31',
+    'stripe:publishableKey': 'pk_live_…', // pk_test_… with TEST
+  },
+})
+```
+
+The library sends `{"gateway":"stripe","stripe:version":"2018-10-31","stripe:publishableKey":"pk_live_…"}`, with no `gatewayMerchantId`. The parameters need `googlePayGateway`, a `gateway` or `gatewayMerchantId` key must match `googlePayGateway` or `googlePayGatewayMerchantId` when that is set, and a blank key or value fails the payment with `code: 'CONFIGURATION'`. In `PRODUCTION`, the library requires `googlePayMerchantId`, `googlePayGateway`, and `googlePayGatewayMerchantId` or a non-empty `googlePayGatewayParameters`. See [PaymentRequest](/docs/api/types#paymentrequest), and [Stripe](/docs/integrations/stripe) for the whole flow.
 
 If you omit `merchantName`, the Google Pay sheet shows your app's label (`android:label` in the manifest).
 
 If you omit `googlePayEnvironment`, Google Pay runs in `TEST`, in release builds too. A release build that omits it logs a warning once per app run when a payment starts, through `usePaymentCheckout`, `HybridPaymentHandler.startPayment` or `createPaymentRequest`. An availability check, and the raw handler from `getPaymentHandler()`, log nothing. Set `'PRODUCTION'` for live payments, or `'TEST'` to keep the test environment without the warning.
 
-Supported gateways include: `stripe`, `braintree`, `square`, `adyen`, `authorizenet`, `checkoutltd`. See [Google Pay Gateway Tokens](https://developers.google.com/pay/api/android/reference/request-objects#gateway) for the full list and exact identifiers.
+Supported gateways include: `stripe`, `braintree`, `square`, `adyen`, `authorizenet`, `checkoutltd`. See [Google Pay Gateway Tokens](https://developers.google.com/pay/api/android/reference/request-objects#gateway) for the full list, the exact identifiers and the parameters each gateway expects.
 
 ### Direct tokenization
 
@@ -78,7 +96,7 @@ usePaymentCheckout({
 })
 ```
 
-The library sends `{"type":"DIRECT","parameters":{"protocolVersion":"ECv2","publicKey":"…"}}` and ignores `googlePayGateway` and `googlePayGatewayMerchantId`. Without a `publicKey`, the payment fails with `code: 'CONFIGURATION'`, in `TEST` too, since there is no example key like the `example` gateway. To decrypt the token, see [Decrypt the token yourself](/docs/guides/server-processing#decrypt-the-token-yourself-google-pay-direct).
+The library sends `{"type":"DIRECT","parameters":{"protocolVersion":"ECv2","publicKey":"…"}}` and ignores `googlePayGateway`, `googlePayGatewayMerchantId` and `googlePayGatewayParameters`. Without a `publicKey`, the payment fails with `code: 'CONFIGURATION'`, in `TEST` too, since there is no example key like the `example` gateway. To decrypt the token, see [Decrypt the token yourself](/docs/guides/server-processing#decrypt-the-token-yourself-google-pay-direct).
 
 ## 4. Prebuild and run
 
@@ -159,4 +177,4 @@ The details are not part of the encrypted token: they reach your server through 
 - **Google Pay unavailable:** Add a card in Google Pay on the device; for testing use `googlePayEnvironment: 'TEST'` and correct gateway config.
 - See [Troubleshooting](/docs/troubleshooting#android-google-pay) for more.
 
-If you are integrating with Przelewy24, see [Przelewy24](/docs/integrations/przelewy24) for an end-to-end app + backend flow.
+If you are integrating with Stripe or Przelewy24, see [Stripe](/docs/integrations/stripe) or [Przelewy24](/docs/integrations/przelewy24) for an end-to-end app + backend flow.

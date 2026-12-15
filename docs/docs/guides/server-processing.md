@@ -169,7 +169,7 @@ app.post('/process-payment', async (req, res) => {
 - Creating a payment method/source/intent from Apple Pay or Google Pay token payloads.
 - Idempotency (e.g. a key derived from your order ID to avoid duplicate charges).
 - Handling failures and refunds.
-- Provider-specific walkthroughs in [Przelewy24 Apple Pay + Google Pay cookbook](/docs/integrations/przelewy24).
+- Provider-specific walkthroughs in the [Stripe](/docs/integrations/stripe) and [Przelewy24](/docs/integrations/przelewy24) Apple Pay + Google Pay cookbooks.
 
 ## Decrypt the token yourself (Google Pay `DIRECT`)
 

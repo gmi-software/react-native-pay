@@ -152,6 +152,52 @@ describe('normalizePaymentRequest', () => {
     )
   })
 
+  // Android checks for blank keys and values, since iOS ignores the field.
+  it('keeps the Google Pay gateway parameters as they are', () => {
+    const googlePayGatewayParameters = {
+      'stripe:version': '2018-10-31',
+      'stripe:publishableKey': ' ',
+    }
+    const normalized = normalizePaymentRequest({
+      ...request([{ label: 'Coffee', amount: 1, type: 'final' }]),
+      googlePayGatewayParameters,
+    })
+
+    expect(normalized.googlePayGatewayParameters).toEqual(
+      googlePayGatewayParameters
+    )
+  })
+
+  it.each([
+    [null, 'googlePayGatewayParameters must be an object of strings, got null'],
+    [
+      ['stripe'],
+      'googlePayGatewayParameters must be an object of strings, got an array',
+    ],
+    [
+      'stripe',
+      'googlePayGatewayParameters must be an object of strings, got stripe',
+    ],
+    [
+      { 'stripe:publishableKey': undefined },
+      'googlePayGatewayParameters["stripe:publishableKey"] must be a string, got undefined',
+    ],
+    [
+      { 'stripe:version': 2018 },
+      'googlePayGatewayParameters["stripe:version"] must be a string, got 2018',
+    ],
+  ])('rejects the Google Pay gateway parameters %p', (parameters, message) => {
+    expect(() =>
+      normalizePaymentRequest({
+        ...request([{ label: 'Coffee', amount: 1, type: 'final' }]),
+        googlePayGatewayParameters: parameters as unknown as Record<
+          string,
+          string
+        >,
+      })
+    ).toThrow(message)
+  })
+
   // Google Pay's rule: iOS has no such button, so a pending item is fine here.
   it('keeps completeImmediatePurchase with a pending item for native to check', () => {
     const normalized = normalizePaymentRequest({
