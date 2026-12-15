@@ -141,7 +141,10 @@ Take the amount and currency from your stored order, never from the request. Giv
 
 The one exception is a canceled PaymentIntent. Stripe cancels it when a failed attempt reaches its confirmation limit, or when it expires, and a canceled PaymentIntent can't be confirmed again. It can't charge either, so replace it with a new one for the same order. Derive the new one's idempotency key from the canceled one, so two requests that both find it canceled get the same replacement, not one each. Store it only if the order still points at the canceled one, so a slow request can't put back an older PaymentIntent over a newer one that has already been paid.
 
+Only the PaymentIntent stored with the order is ever confirmed. A PaymentIntent that never gets stored, for example one a request created before another stored its own, or one a failed call created, can't charge the payer. That is also why, after Stripe answers a create with a server error (which it [saves under the idempotency key](https://docs.stripe.com/api/idempotent_requests)), the example retries once with a new key.
+
 ```ts no-check
+import { randomUUID } from 'node:crypto'
 import express from 'express'
 import Stripe from 'stripe'
 
@@ -149,16 +152,24 @@ const stripe = new Stripe(process.env.STRIPE_SECRET_KEY!)
 const app = express()
 app.use(express.json())
 
-function createIntent(order: Order, idempotencyKey: string) {
-  return stripe.paymentIntents.create(
-    {
-      amount: order.amountMinor, // stored in the currency's minor unit
-      currency: order.currency.toLowerCase(),
-      payment_method_types: ['card'],
-      metadata: { orderId: order.id },
-    },
-    { idempotencyKey }
-  )
+async function createIntent(order: Order, idempotencyKey: string) {
+  const params: Stripe.PaymentIntentCreateParams = {
+    amount: order.amountMinor, // stored in the currency's minor unit
+    currency: order.currency.toLowerCase(),
+    payment_method_types: ['card'],
+    metadata: { orderId: order.id },
+  }
+  try {
+    return await stripe.paymentIntents.create(params, { idempotencyKey })
+  } catch (error) {
+    if (!(error instanceof Stripe.errors.StripeAPIError)) throw error
+    // Stripe saves a 500 under its key, so retrying the key only repeats it.
+    // A new key is safe: the failed call may have created a PaymentIntent,
+    // but the order never stores it, so nothing confirms it.
+    return stripe.paymentIntents.create(params, {
+      idempotencyKey: `${idempotencyKey}-${randomUUID()}`,
+    })
+  }
 }
 
 // Called by /orders when it creates the order, once per order.
