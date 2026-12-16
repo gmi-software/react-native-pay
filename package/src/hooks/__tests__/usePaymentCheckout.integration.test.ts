@@ -557,6 +557,36 @@ describe('usePaymentCheckout integration', () => {
     })
   })
 
+  it('sends the Google Pay gateway parameters', async () => {
+    mockStartPayment.mockResolvedValueOnce({ success: true })
+
+    const { result } = renderHook(() =>
+      usePaymentCheckout({
+        googlePayGateway: 'stripe',
+        googlePayGatewayParameters: {
+          'stripe:version': '2018-10-31',
+          'stripe:publishableKey': 'pk_test_123',
+        },
+      })
+    )
+
+    act(() => {
+      result.current.addItem('Coffee', 10)
+    })
+
+    await act(async () => {
+      await result.current.startPayment()
+    })
+
+    const [request] = mockStartPayment.mock.calls[0]
+    expect(request.googlePayGateway).toBe('stripe')
+    expect(request).not.toHaveProperty('googlePayGatewayMerchantId')
+    expect(request.googlePayGatewayParameters).toEqual({
+      'stripe:version': '2018-10-31',
+      'stripe:publishableKey': 'pk_test_123',
+    })
+  })
+
   it('leaves the Google Pay checkout option out when not set', async () => {
     mockStartPayment.mockResolvedValueOnce({ success: true })
 
@@ -638,6 +668,10 @@ describe('usePaymentCheckout integration', () => {
       googlePayEnvironment: ['TEST', 'PRODUCTION'],
       googlePayGateway: ['stripe', 'adyen'],
       googlePayGatewayMerchantId: ['gateway-a', 'gateway-b'],
+      googlePayGatewayParameters: [
+        { 'stripe:version': '2018-10-31' },
+        { 'stripe:version': '2018-10-31', 'stripe:publishableKey': 'pk_123' },
+      ],
       googlePayTokenization: [
         { type: 'gateway' },
         {
@@ -690,6 +724,22 @@ describe('usePaymentCheckout integration', () => {
       expect(result.current.paymentRequest.googlePayTokenization).toEqual({
         type: 'direct',
         publicKey: 'key',
+      })
+    })
+
+    it('ignores the key order of googlePayGatewayParameters', () => {
+      const { result, rerender } = renderWithConfig({
+        googlePayGatewayParameters: { 'stripe:version': 'v', 'a:b': 'c' },
+      })
+      const initial = result.current
+
+      rerender({
+        googlePayGatewayParameters: { 'a:b': 'c', 'stripe:version': 'v' },
+      })
+      expect(result.current.paymentRequest).toBe(initial.paymentRequest)
+      expect(result.current.paymentRequest.googlePayGatewayParameters).toEqual({
+        'stripe:version': 'v',
+        'a:b': 'c',
       })
     })
 

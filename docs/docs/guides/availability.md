@@ -44,8 +44,8 @@ export function CheckoutScreen() {
     // The environment you pay in, so the status is real in production.
     googlePayEnvironment: 'PRODUCTION',
     googlePayMerchantId: 'your_google_pay_merchant_id',
-    googlePayGateway: 'stripe',
-    googlePayGatewayMerchantId: 'your_stripe_merchant_id',
+    googlePayGateway: 'adyen',
+    googlePayGatewayMerchantId: 'your_gateway_merchant_id',
   })
   const { refreshStatus } = checkout
 

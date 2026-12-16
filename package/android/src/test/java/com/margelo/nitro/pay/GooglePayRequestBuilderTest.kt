@@ -464,6 +464,243 @@ class GooglePayRequestBuilderTest {
         }
     }
 
+    // Gateway parameters
+
+    private val stripeParameters = mapOf(
+        "stripe:version" to "2018-10-31",
+        "stripe:publishableKey" to "pk_test_123"
+    )
+
+    private val environments =
+        listOf(WalletConstants.ENVIRONMENT_TEST, WalletConstants.ENVIRONMENT_PRODUCTION)
+
+    private fun gatewayError(request: PaymentRequest, environment: Int): String {
+        val error = assertThrows(IllegalArgumentException::class.java) {
+            build(request, environment = environment)
+        }
+        return error.message!!
+    }
+
+    @Test
+    fun gatewayParameters_stripeSendsNoGatewayMerchantId() {
+        environments.forEach { env ->
+            val json = build(
+                paymentRequest(
+                    coffee,
+                    googlePayMerchantId = "BCR2DN4T000000",
+                    googlePayGateway = "stripe",
+                    googlePayGatewayParameters = stripeParameters
+                ),
+                environment = env
+            )
+
+            assertJsonEquals(
+                """{"type":"PAYMENT_GATEWAY","parameters":{"gateway":"stripe","stripe:version":"2018-10-31","stripe:publishableKey":"pk_test_123"}}""",
+                json.tokenizationSpec()
+            )
+        }
+    }
+
+    @Test
+    fun gatewayParameters_areAddedToGatewayMerchantId() {
+        environments.forEach { env ->
+            val json = build(
+                paymentRequest(
+                    coffee,
+                    googlePayMerchantId = "BCR2DN4T000000",
+                    googlePayGateway = "examplegateway",
+                    googlePayGatewayMerchantId = "acct_123",
+                    googlePayGatewayParameters = mapOf("examplegateway:region" to "eu")
+                ),
+                environment = env
+            )
+
+            assertJsonEquals(
+                """{"type":"PAYMENT_GATEWAY","parameters":{"gateway":"examplegateway","gatewayMerchantId":"acct_123","examplegateway:region":"eu"}}""",
+                json.tokenizationSpec()
+            )
+        }
+    }
+
+    @Test
+    fun gatewayParameters_trimKeysAndValues() {
+        val json = build(
+            paymentRequest(
+                coffee,
+                googlePayGateway = "stripe",
+                googlePayGatewayParameters = mapOf(" stripe:publishableKey " to " pk_test_123\n")
+            )
+        )
+
+        assertJsonEquals(
+            """{"type":"PAYMENT_GATEWAY","parameters":{"gateway":"stripe","stripe:publishableKey":"pk_test_123"}}""",
+            json.tokenizationSpec()
+        )
+    }
+
+    @Test
+    fun gatewayParameters_emptyMapKeepsTestDefaults() {
+        val json = build(paymentRequest(coffee, googlePayGatewayParameters = emptyMap()))
+
+        assertJsonEquals(gatewaySpec("example", "exampleGatewayMerchantId"), json.tokenizationSpec())
+    }
+
+    @Test
+    fun gatewayParameters_matchingGatewayKeysAreAccepted() {
+        val json = build(
+            paymentRequest(
+                coffee,
+                googlePayGateway = "stripe",
+                googlePayGatewayParameters = stripeParameters + ("gateway" to "stripe")
+            )
+        )
+
+        assertEquals("stripe", json.tokenizationSpec().getJSONObject("parameters").getString("gateway"))
+    }
+
+    @Test
+    fun gatewayParameters_gatewayMerchantIdKeyIsSentWithoutTheField() {
+        val json = build(
+            paymentRequest(
+                coffee,
+                googlePayGateway = "examplegateway",
+                googlePayGatewayParameters = mapOf("gatewayMerchantId" to "acct_123")
+            )
+        )
+
+        assertJsonEquals(gatewaySpec("examplegateway", "acct_123"), json.tokenizationSpec())
+    }
+
+    @Test
+    fun gatewayParameters_cannotOverrideTheirFields() {
+        environments.forEach { env ->
+            assertEquals(
+                "googlePayGatewayParameters[\"gateway\"] is \"adyen\" but googlePayGateway is \"stripe\": set it with googlePayGateway only",
+                gatewayError(
+                    paymentRequest(
+                        coffee,
+                        googlePayMerchantId = "BCR2DN4T000000",
+                        googlePayGateway = "stripe",
+                        googlePayGatewayParameters = stripeParameters + ("gateway" to "adyen")
+                    ),
+                    env
+                )
+            )
+            assertEquals(
+                "googlePayGatewayParameters[\"gatewayMerchantId\"] is \"acct_2\" but googlePayGatewayMerchantId is \"acct_1\": set it with googlePayGatewayMerchantId only",
+                gatewayError(
+                    paymentRequest(
+                        coffee,
+                        googlePayMerchantId = "BCR2DN4T000000",
+                        googlePayGateway = "stripe",
+                        googlePayGatewayMerchantId = "acct_1",
+                        googlePayGatewayParameters = mapOf("gatewayMerchantId" to "acct_2")
+                    ),
+                    env
+                )
+            )
+        }
+    }
+
+    @Test
+    fun gatewayParameters_needGatewayInEveryEnvironment() {
+        environments.forEach { env ->
+            listOf(null, " ").forEach { gateway ->
+                assertEquals(
+                    "googlePayGateway is required with googlePayGatewayParameters",
+                    gatewayError(
+                        paymentRequest(
+                            coffee,
+                            googlePayMerchantId = "BCR2DN4T000000",
+                            googlePayGateway = gateway,
+                            googlePayGatewayParameters = stripeParameters
+                        ),
+                        env
+                    )
+                )
+            }
+        }
+    }
+
+    @Test
+    fun gatewayParameters_rejectBlankKeysAndValues() {
+        environments.forEach { env ->
+            fun request(parameters: Map<String, String>) = paymentRequest(
+                coffee,
+                googlePayMerchantId = "BCR2DN4T000000",
+                googlePayGateway = "stripe",
+                googlePayGatewayParameters = parameters
+            )
+
+            assertEquals(
+                "googlePayGatewayParameters must not have a blank key",
+                gatewayError(request(stripeParameters + (" " to "x")), env)
+            )
+            assertEquals(
+                "googlePayGatewayParameters[\"stripe:publishableKey\"] must not be blank",
+                gatewayError(request(mapOf("stripe:publishableKey" to " ")), env)
+            )
+        }
+    }
+
+    @Test
+    fun gatewayParameters_rejectKeysThatTrimToTheSameKeyInEitherOrder() {
+        listOf(
+            "gateway" to listOf(" gateway" to "adyen", "gateway" to "stripe"),
+            "gatewayMerchantId" to listOf("gatewayMerchantId " to "acct_2", "gatewayMerchantId" to "acct_1"),
+            "stripe:publishableKey" to listOf("stripe:publishableKey" to "pk_a", " stripe:publishableKey" to "pk_b")
+        ).forEach { (key, entries) ->
+            listOf(entries, entries.reversed()).forEach { ordered ->
+                assertEquals(
+                    "googlePayGatewayParameters has the key \"$key\" more than once, counting surrounding spaces",
+                    gatewayError(
+                        paymentRequest(
+                            coffee,
+                            googlePayGateway = "stripe",
+                            googlePayGatewayMerchantId = "acct_1",
+                            googlePayGatewayParameters = linkedMapOf(*ordered.toTypedArray())
+                        ),
+                        WalletConstants.ENVIRONMENT_TEST
+                    )
+                )
+            }
+        }
+    }
+
+    @Test
+    fun gatewayParameters_areIgnoredForDirect() {
+        val json = build(
+            paymentRequest(
+                coffee,
+                googlePayGatewayParameters = mapOf("stripe:publishableKey" to ""),
+                googlePayTokenization = GooglePayTokenization(GooglePayTokenizationType.DIRECT, publicKey)
+            )
+        )
+
+        assertJsonEquals(
+            """{"type":"DIRECT","parameters":{"protocolVersion":"ECv2","publicKey":"$publicKey"}}""",
+            json.tokenizationSpec()
+        )
+    }
+
+    @Test
+    fun production_needsGatewayMerchantIdOrGatewayParameters() {
+        listOf<Map<String, String>?>(null, emptyMap()).forEach { parameters ->
+            assertEquals(
+                "googlePayGatewayMerchantId or googlePayGatewayParameters is required in PRODUCTION",
+                gatewayError(
+                    paymentRequest(
+                        coffee,
+                        googlePayMerchantId = "BCR2DN4T000000",
+                        googlePayGateway = "stripe",
+                        googlePayGatewayParameters = parameters
+                    ),
+                    WalletConstants.ENVIRONMENT_PRODUCTION
+                )
+            )
+        }
+    }
+
     // Contact details
 
     private fun JSONObject.cardParameters(): JSONObject =

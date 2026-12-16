@@ -106,6 +106,30 @@ function checkGooglePayTokenization(tokenization: unknown) {
   }
 }
 
+// Nitro would reject a value that isn't a string, on both platforms, without
+// naming the key. Android checks for blank keys and values: iOS ignores the
+// field.
+function checkGooglePayGatewayParameters(parameters: unknown) {
+  if (parameters === undefined) return
+  if (
+    typeof parameters !== 'object' ||
+    parameters === null ||
+    Array.isArray(parameters)
+  ) {
+    const got = Array.isArray(parameters) ? 'an array' : String(parameters)
+    throw new Error(
+      `googlePayGatewayParameters must be an object of strings, got ${got}`
+    )
+  }
+  for (const [key, value] of Object.entries(parameters)) {
+    if (typeof value !== 'string') {
+      throw new Error(
+        `googlePayGatewayParameters[${JSON.stringify(key)}] must be a string, got ${String(value)}`
+      )
+    }
+  }
+}
+
 /**
  * Validates a payment request and returns a copy whose amounts are exact
  * decimal strings. `createPaymentRequest`, `usePaymentCheckout` and
@@ -116,8 +140,9 @@ function checkGooglePayTokenization(tokenization: unknown) {
  * ISO 3166-1 alpha-2 code (`'US'`), both upper case. Line items may be
  * negative (discounts), but the total may not. An item's `kind` must be a
  * `PaymentItemKind`, `googlePayCheckoutOption` a `GooglePayCheckoutOption`,
- * `googlePayTokenization.type` a `GooglePayTokenizationType`, and
- * `totalLabel` must not be blank. An Android release build warns once if
+ * `googlePayTokenization.type` a `GooglePayTokenizationType`,
+ * `googlePayGatewayParameters` an object of strings, and `totalLabel` must
+ * not be blank. An Android release build warns once if
  * `googlePayEnvironment` is omitted.
  *
  * `recurring`, `deferred` and `automaticReload` follow the stricter of Apple
@@ -130,7 +155,8 @@ function checkGooglePayTokenization(tokenization: unknown) {
  * removed without being checked.
  *
  * @throws Error if a code, an amount, a `kind`, `totalLabel`,
- *   `googlePayCheckoutOption` or `googlePayTokenization.type` is invalid,
+ *   `googlePayCheckoutOption`, `googlePayTokenization.type` or
+ *   `googlePayGatewayParameters` is invalid,
  *   the total is negative, a recurring, deferred or automatic reload request
  *   is invalid, or `applePayMultiTokenContexts` is invalid.
  */
@@ -144,6 +170,7 @@ export function normalizePaymentRequest(
   checkTotalLabel(request.totalLabel)
   checkGooglePayCheckoutOption(request.googlePayCheckoutOption)
   checkGooglePayTokenization(request.googlePayTokenization)
+  checkGooglePayGatewayParameters(request.googlePayGatewayParameters)
   const paymentItems = normalizePaymentItems(request.paymentItems, currencyCode)
   const total = sumExactly(paymentItems.map((item) => item.amount))
 

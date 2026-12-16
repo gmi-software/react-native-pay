@@ -150,6 +150,7 @@ namespace margelo::nitro::pay { struct PaymentSheetCard; }
 #include "AutomaticReloadPaymentRequest.hpp"
 #include "AutomaticReloadBillingItem.hpp"
 #include "PaymentTokenContext.hpp"
+#include <unordered_map>
 #include "GooglePayTokenization.hpp"
 #include "GooglePayTokenizationType.hpp"
 #include "GooglePayCheckoutOption.hpp"

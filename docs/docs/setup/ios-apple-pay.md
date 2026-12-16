@@ -38,7 +38,7 @@ The plugin also writes the Merchant ID to the Info.plist key `ReactNativePayAppl
 2. Follow Apple’s steps (CSR, etc.) and download the certificate.
 3. Install it in your **payment processor** (e.g. Stripe, Braintree) as per their docs. The library does not process payments; your gateway uses this certificate to validate tokens.
 
-If you are integrating with Przelewy24, see [Przelewy24](/docs/integrations/przelewy24) for an end-to-end app + backend flow.
+If you are integrating with Stripe, create the certificate from Stripe's request: see [Stripe](/docs/integrations/stripe#ios-apple-pay). For Przelewy24, see [Przelewy24](/docs/integrations/przelewy24). Both cover an end-to-end app + backend flow.
 
 ## 3. Name your business on the sheet
 

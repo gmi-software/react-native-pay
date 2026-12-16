@@ -149,13 +149,13 @@ Without `onAuthorize`, Apple Pay shows its success checkmark as soon as the user
 
 If the user builds the cart in the app, have your server create or update the order for that cart before the user taps pay, and keep the same order ID across retries so the idempotency key stays the same. See [Dynamic cart](/docs/guides/dynamic-cart).
 
-If you are integrating with Przelewy24, follow the provider cookbook: [Przelewy24](/docs/integrations/przelewy24).
+If you are integrating with Stripe or Przelewy24, follow the provider cookbook: [Stripe](/docs/integrations/stripe) or [Przelewy24](/docs/integrations/przelewy24).
 
 ## 5. Run and test
 
 - **iOS:** Real device with a card in Wallet; Simulator has limited support.
 - **Android:** Real device or emulator with Google Play Services; add a card in Google Pay.
-- For **Google Pay**, configure `googlePayMerchantId`, `googlePayEnvironment`, `googlePayGateway`, and `googlePayGatewayMerchantId` when you move to a real gateway (see [Android setup](/docs/setup/android-google-pay) and [API: usePaymentCheckout](/docs/api/use-payment-checkout)).
+- For **Google Pay**, configure `googlePayMerchantId`, `googlePayEnvironment`, `googlePayGateway`, and `googlePayGatewayMerchantId` or `googlePayGatewayParameters` (Stripe, for example, takes parameters: see [Stripe](/docs/integrations/stripe)) when you move to a real gateway (see [Android setup](/docs/setup/android-google-pay) and [API: usePaymentCheckout](/docs/api/use-payment-checkout)).
 
 ## 6. Before you ship
 

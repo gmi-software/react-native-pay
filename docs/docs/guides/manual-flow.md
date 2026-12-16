@@ -33,8 +33,8 @@ const paymentRequest = createPaymentRequest({
   currencyCode: 'USD',
   googlePayMerchantId: 'your_google_pay_merchant_id',
   googlePayEnvironment: 'PRODUCTION',
-  googlePayGateway: 'stripe',
-  googlePayGatewayMerchantId: 'your_merchant_id',
+  googlePayGateway: 'adyen',
+  googlePayGatewayMerchantId: 'your_gateway_merchant_id',
 })
 ```
 

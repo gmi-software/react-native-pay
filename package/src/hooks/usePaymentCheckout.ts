@@ -39,8 +39,8 @@ import {
 } from '../utils'
 
 // Values that survive a JSON round trip unchanged: functions are dropped, and
-// NaN and Infinity become null. No objects: a `JSON.stringify` key list would
-// filter their keys too.
+// NaN and Infinity become null. Objects are listed one by one, so a callback
+// nested in one still fails the check below.
 type JsonValue =
   | string
   | boolean
@@ -48,6 +48,7 @@ type JsonValue =
   | undefined
   | readonly JsonValue[]
   | GooglePayTokenization
+  | Readonly<Record<string, string>>
 
 // A `JSON.stringify` replacer that writes the keys of every object in
 // sorted order, so the same config always gives the same string.
@@ -156,14 +157,25 @@ export interface UsePaymentCheckoutConfig
 
   /**
    * Merchant ID provided by your payment gateway for Google Pay tokenization.
+   * Not every gateway uses one: Stripe takes `googlePayGatewayParameters`
+   * instead.
    */
   googlePayGatewayMerchantId?: string
 
   /**
+   * Extra keys merged into the card's `tokenizationSpecification.parameters`
+   * for `'gateway'` tokenization, such as Stripe's `'stripe:version'` and
+   * `'stripe:publishableKey'`. Android only: ignored on iOS and for
+   * `'direct'`. See `PaymentRequest.googlePayGatewayParameters`.
+   */
+  googlePayGatewayParameters?: Record<string, string>
+
+  /**
    * Who encrypts the Google Pay token. Omitted, it is `'gateway'`, which
-   * uses `googlePayGateway` and `googlePayGatewayMerchantId`. Pass
-   * `{ type: 'direct', publicKey }` to decrypt the token on your own server.
-   * Android only. See `PaymentRequest.googlePayTokenization`.
+   * uses `googlePayGateway`, `googlePayGatewayMerchantId` and
+   * `googlePayGatewayParameters`. Pass `{ type: 'direct', publicKey }` to
+   * decrypt the token on your own server. Android only. See
+   * `PaymentRequest.googlePayTokenization`.
    */
   googlePayTokenization?: GooglePayTokenization
 
@@ -443,6 +455,7 @@ export function usePaymentCheckout(
       googlePayEnvironment,
       googlePayGateway,
       googlePayGatewayMerchantId,
+      googlePayGatewayParameters,
       googlePayTokenization,
       googlePayAllowedAuthMethods,
       googlePayAllowPrepaidCards,
@@ -469,6 +482,7 @@ export function usePaymentCheckout(
       googlePayEnvironment,
       googlePayGateway,
       googlePayGatewayMerchantId,
+      googlePayGatewayParameters,
       googlePayTokenization,
       googlePayAllowedAuthMethods,
       googlePayAllowPrepaidCards,

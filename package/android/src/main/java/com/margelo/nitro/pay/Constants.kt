@@ -29,6 +29,8 @@ object PaymentConstants {
     const val DIRECT_PROTOCOL_VERSION = "ECv2"
     const val DEFAULT_GATEWAY = "example"
     const val DEFAULT_GATEWAY_MERCHANT_ID = "exampleGatewayMerchantId"
+    const val GATEWAY_PARAMETER_GATEWAY = "gateway"
+    const val GATEWAY_PARAMETER_MERCHANT_ID = "gatewayMerchantId"
     
     // Transaction
     const val TOTAL_PRICE_STATUS_FINAL = "FINAL"

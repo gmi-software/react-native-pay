@@ -112,8 +112,8 @@ export type GooglePayCheckoutOption =
  * Who encrypts the Google Pay token. Android only.
  *
  * - `'gateway'`: Google encrypts it for your payment gateway, set with
- *   `googlePayGateway` and `googlePayGatewayMerchantId`. Google Pay calls it
- *   `PAYMENT_GATEWAY`.
+ *   `googlePayGateway` and `googlePayGatewayMerchantId` or
+ *   `googlePayGatewayParameters`. Google Pay calls it `PAYMENT_GATEWAY`.
  * - `'direct'`: Google encrypts it with your own public key, and your server
  *   decrypts it. Google Pay calls it `DIRECT`. Needs Google's approval and
  *   PCI DSS compliance.
@@ -517,12 +517,27 @@ export interface PaymentRequest {
    * in PRODUCTION for `'gateway'`.
    */
   googlePayGateway?: string
-  /** Your merchant ID at the gateway. Required in PRODUCTION for `'gateway'`. */
+  /**
+   * Your merchant ID at the gateway. In PRODUCTION, `'gateway'` needs it or
+   * `googlePayGatewayParameters`.
+   */
   googlePayGatewayMerchantId?: string
   /**
+   * Extra keys merged into the card's `tokenizationSpecification.parameters`
+   * for `'gateway'` tokenization, for gateways that don't use
+   * `gatewayMerchantId`, such as Stripe's `'stripe:version'` and
+   * `'stripe:publishableKey'`. Needs `googlePayGateway`. A `gateway` or
+   * `gatewayMerchantId` key must match `googlePayGateway` or
+   * `googlePayGatewayMerchantId` when that is set, and a blank key or value
+   * fails the payment with `'CONFIGURATION'`. Android only: ignored on iOS
+   * and for `'direct'`.
+   */
+  googlePayGatewayParameters?: Record<string, string>
+  /**
    * Who encrypts the token. Omitted, it is `'gateway'`, which uses
-   * `googlePayGateway` and `googlePayGatewayMerchantId`. `'direct'` needs
-   * `publicKey` and ignores the gateway fields. Android only.
+   * `googlePayGateway`, `googlePayGatewayMerchantId` and
+   * `googlePayGatewayParameters`. `'direct'` needs `publicKey` and ignores
+   * the gateway fields. Android only.
    */
   googlePayTokenization?: GooglePayTokenization
   /**

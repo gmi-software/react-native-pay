@@ -226,25 +226,81 @@ object GooglePayRequestBuilder {
         }
 
         val isProduction = environment == WalletConstants.ENVIRONMENT_PRODUCTION
-        val gateway = if (isProduction) {
-            request.googlePayGateway!!.trim()
-        } else {
-            request.googlePayGateway?.trim().takeUnless { it.isNullOrEmpty() }
-                ?: PaymentConstants.DEFAULT_GATEWAY
-        }
-        val gatewayMerchantId = if (isProduction) {
-            request.googlePayGatewayMerchantId!!.trim()
-        } else {
-            request.googlePayGatewayMerchantId?.trim().takeUnless { it.isNullOrEmpty() }
-                ?: PaymentConstants.DEFAULT_GATEWAY_MERCHANT_ID
-        }
+        val gatewayParameters = gatewayParameters(request)
+        // Validated: PRODUCTION, or any request with gatewayParameters, has a gateway.
+        val gateway = request.googlePayGateway?.trim().takeUnless { it.isNullOrEmpty() }
+            ?: PaymentConstants.DEFAULT_GATEWAY
+        // The example merchant ID only when nothing else identifies the merchant in TEST.
+        val gatewayMerchantId = request.googlePayGatewayMerchantId?.trim().takeUnless { it.isNullOrEmpty() }
+            ?: PaymentConstants.DEFAULT_GATEWAY_MERCHANT_ID.takeIf {
+                !isProduction && gatewayParameters.isEmpty()
+            }
 
         return JSONObject().apply {
             put("type", PaymentConstants.TOKENIZATION_PAYMENT_GATEWAY)
             put("parameters", JSONObject().apply {
-                put("gateway", gateway)
-                put("gatewayMerchantId", gatewayMerchantId)
+                put(PaymentConstants.GATEWAY_PARAMETER_GATEWAY, gateway)
+                gatewayMerchantId?.let { put(PaymentConstants.GATEWAY_PARAMETER_MERCHANT_ID, it) }
+                // A key already set was validated to hold the same value.
+                gatewayParameters.forEach { (key, value) -> if (!has(key)) put(key, value) }
             })
+        }
+    }
+
+    /**
+     * `googlePayGatewayParameters` with keys and values trimmed, empty when
+     * omitted
+     */
+    private fun gatewayParameters(request: PaymentRequest): Map<String, String> =
+        request.googlePayGatewayParameters.orEmpty().entries.associate { (key, value) ->
+            key.trim() to value.trim()
+        }
+
+    /**
+     * A blank key or value, two keys that are the same once trimmed, and a
+     * `gateway` or `gatewayMerchantId` key that contradicts its own field,
+     * fail in every environment.
+     */
+    private fun validateGatewayParameters(request: PaymentRequest) {
+        val parameters = request.googlePayGatewayParameters ?: return
+        val keys = mutableSetOf<String>()
+        parameters.forEach { (key, value) ->
+            require(key.isNotBlank()) {
+                "googlePayGatewayParameters must not have a blank key"
+            }
+            require(value.isNotBlank()) {
+                "googlePayGatewayParameters[\"${key.trim()}\"] must not be blank"
+            }
+            // Trimming would otherwise keep one of them, depending on the order.
+            require(keys.add(key.trim())) {
+                "googlePayGatewayParameters has the key \"${key.trim()}\" more than once, counting surrounding spaces"
+            }
+        }
+        if (parameters.isEmpty()) return
+        val gateway = request.googlePayGateway?.trim()
+        require(!gateway.isNullOrEmpty()) {
+            "googlePayGateway is required with googlePayGatewayParameters"
+        }
+        val trimmed = gatewayParameters(request)
+        requireMatches(trimmed, PaymentConstants.GATEWAY_PARAMETER_GATEWAY, "googlePayGateway", gateway)
+        requireMatches(
+            trimmed,
+            PaymentConstants.GATEWAY_PARAMETER_MERCHANT_ID,
+            "googlePayGatewayMerchantId",
+            request.googlePayGatewayMerchantId?.trim().takeUnless { it.isNullOrEmpty() }
+        )
+    }
+
+    private fun requireMatches(
+        parameters: Map<String, String>,
+        key: String,
+        field: String,
+        fieldValue: String?
+    ) {
+        val value = parameters[key] ?: return
+        fieldValue ?: return
+        require(value == fieldValue) {
+            "googlePayGatewayParameters[\"$key\"] is \"$value\" but $field is \"$fieldValue\": set it with $field only"
         }
     }
 
@@ -254,6 +310,7 @@ object GooglePayRequestBuilder {
         require(!isDirect || !request.googlePayTokenization?.publicKey.isNullOrBlank()) {
             "googlePayTokenization.publicKey is required for 'direct' tokenization"
         }
+        if (!isDirect) validateGatewayParameters(request)
         if (environment != WalletConstants.ENVIRONMENT_PRODUCTION) return
 
         require(!request.googlePayMerchantId.isNullOrBlank()) {
@@ -263,8 +320,11 @@ object GooglePayRequestBuilder {
         require(!request.googlePayGateway.isNullOrBlank()) {
             "googlePayGateway is required in PRODUCTION"
         }
-        require(!request.googlePayGatewayMerchantId.isNullOrBlank()) {
-            "googlePayGatewayMerchantId is required in PRODUCTION"
+        require(
+            !request.googlePayGatewayMerchantId.isNullOrBlank() ||
+                !request.googlePayGatewayParameters.isNullOrEmpty()
+        ) {
+            "googlePayGatewayMerchantId or googlePayGatewayParameters is required in PRODUCTION"
         }
     }
     

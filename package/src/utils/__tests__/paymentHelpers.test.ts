@@ -127,6 +127,24 @@ describe('paymentHelpers', () => {
     ).toThrow('more than 2 decimal places')
   })
 
+  it('passes the Google Pay gateway parameters through', () => {
+    const request = createPaymentRequest({
+      amount: 10,
+      label: 'Order',
+      googlePayGateway: 'stripe',
+      googlePayGatewayParameters: {
+        'stripe:version': '2018-10-31',
+        'stripe:publishableKey': 'pk_test_123',
+      },
+    })
+
+    expect(request).not.toHaveProperty('googlePayGatewayMerchantId')
+    expect(request.googlePayGatewayParameters).toEqual({
+      'stripe:version': '2018-10-31',
+      'stripe:publishableKey': 'pk_test_123',
+    })
+  })
+
   it('omits undefined optional fields from created payment requests', () => {
     const request = createPaymentRequest({
       amount: 10,
