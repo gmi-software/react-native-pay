@@ -1,0 +1,8 @@
+node_modules/
+lib/
+coverage/
+.expo/
+android/
+ios/
+nitrogen/
+bun.lock
