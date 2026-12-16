@@ -12,7 +12,7 @@ This guide does **not** replace platform onboarding (Apple/Google) or gateway-sp
 
 ## 1. Prerequisites
 
-- React Native **0.70+**
+- React Native **0.70+** with the **New Architecture** (the pay buttons are Nitro Views)
 - **react-native-nitro-modules** **0.36.0+** (required)
 - **Android minSdkVersion** **26+** (required)
 - **Expo 53–57** if you use Expo (SDK 57 requires Node.js 22.13+)

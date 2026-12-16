@@ -6,6 +6,7 @@ Supported versions and upgrade notes.
 
 - **react** — `*` (compatible with current React 18/19)
 - **react-native** — `*` (0.70+ recommended)
+- **New Architecture** — required: `ApplePayButton` and `GooglePayButton` are Nitro Views, which render only on the New Architecture (Fabric).
 - **react-native-nitro-modules** — **>= 0.36.0** (required)
 - **expo** — **>= 53.0.0**, optional (only if you use Expo; tested with SDK 57 / React Native 0.86). Package managers don't install it for bare React Native apps.
 - **Android minSdkVersion** — **26+** (required for Nitro Modules prefab)
