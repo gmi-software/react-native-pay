@@ -1,0 +1,45 @@
+name: ✨ Enhancement
+description: Request a feature or an enhancement to @gmisoftware/react-native-pay
+labels: [enhancement]
+body:
+  - type: textarea
+    attributes:
+      label: Feature request / enhancement
+      description: Describe the feature in detail, and explain the motivation that led you to open this issue — what are you building, and what is blocked without it?
+      placeholder: I need Apple Pay's deferred payment to show the free-cancellation date. PassKit supports it with `freeCancellationDate`.
+    validations:
+      required: true
+  - type: dropdown
+    attributes:
+      label: Which platforms should this cover?
+      description: >
+        Apple Pay and Google Pay differ in what they support, so a feature may land on one platform only, or on one before the other.
+      multiple: true
+      options:
+        - iOS (Apple Pay)
+        - Android (Google Pay)
+    validations:
+      required: true
+  - type: textarea
+    attributes:
+      label: Platform documentation
+      description: Link the PassKit or Google Pay API documentation for the feature, if there is any.
+      placeholder: https://developer.apple.com/documentation/passkit/pkdeferredpaymentrequest
+    validations:
+      required: false
+  - type: textarea
+    attributes:
+      label: Are there any existing workarounds?
+      description: List anything you do today to work around the missing feature, so others reading this issue are not blocked by it.
+    validations:
+      required: false
+  - type: checkboxes
+    attributes:
+      label: Additional information
+      description: Please check all the boxes that apply
+      options:
+        - label: I checked the [README](https://github.com/gmi-software/react-native-pay#readme) and the [docs](https://github.com/gmi-software/react-native-pay/tree/main/docs) and this feature does not exist yet.
+          required: true
+        - label: I searched for [similar issues in this repository](https://github.com/gmi-software/react-native-pay/issues) and found none.
+          required: true
+        - label: I can open a pull request to implement this. (See [Contributing](https://github.com/gmi-software/react-native-pay/blob/main/CONTRIBUTING.md))

@@ -1,0 +1,141 @@
+name: 🐛 Bug Report
+description: A payment, a button or the sheet behaves incorrectly at runtime
+labels: [bug]
+body:
+  - type: textarea
+    attributes:
+      label: What happened?
+      description: Explain what you were trying to do and what happened instead. Be as precise as possible — an issue that cannot be understood cannot be fixed.
+      placeholder: 'With `onAuthorize` returning `{ status: ''failure'' }`, the Google Pay sheet closed and `startPayment` resolved with `status: ''cancelled''`.'
+    validations:
+      required: true
+  - type: textarea
+    attributes:
+      label: Reproduceable code
+      description: >
+        Share a small reproduceable snippet — ideally the whole component.
+        Include the `usePaymentCheckout` config or the `PaymentRequest` you pass, the `StartPaymentOptions` callbacks, and what you do with the result.
+
+        **Redact secrets first.** Replace merchant IDs, gateway keys, tokens and any payer data with placeholders — this issue is public. Never paste a real payment token.
+      render: tsx
+      placeholder: |
+        const checkout = usePaymentCheckout({
+          merchantName: 'Your Store',
+          countryCode: 'US',
+          currencyCode: 'USD',
+          onAuthorize: async (token) => ({ status: 'failure', error: 'Declined' }),
+        })
+    validations:
+      required: true
+  - type: textarea
+    attributes:
+      label: The result
+      description: The `PaymentResult` `startPayment` resolved with (`status`, `code`, `error`), with the token removed.
+      render: json
+    validations:
+      required: false
+  - type: textarea
+    attributes:
+      label: Relevant log output
+      description: >
+        Paste any relevant **native log output** here. This is automatically formatted as code, so no backticks are needed.
+
+        * For iOS, run the app from Xcode and copy the console output.
+
+        * For Android, use the Android Studio Logcat window or run `adb logcat` in a terminal. Debug builds log the library's messages with the `HybridPaymentHandler` tag.
+
+        If the library leaks a token or payer details, or reports a success your server didn't confirm, do not post it here: report it privately through a [security advisory](https://github.com/gmi-software/react-native-pay/security/advisories/new).
+      render: shell
+    validations:
+      required: false
+  - type: dropdown
+    attributes:
+      label: Platforms
+      description: Select every platform you reproduced this on.
+      multiple: true
+      options:
+        - iOS (Apple Pay)
+        - Android (Google Pay)
+    validations:
+      required: true
+  - type: dropdown
+    attributes:
+      label: Environment
+      description: Where the payment ran.
+      multiple: true
+      options:
+        - Apple Pay sandbox
+        - Apple Pay production
+        - iOS Simulator
+        - Google Pay TEST
+        - Google Pay PRODUCTION
+    validations:
+      required: true
+  - type: input
+    attributes:
+      label: Device
+      description: >
+        Which device shows the problem? Give the full name plus the OS version, and say whether it is a simulator/emulator or a physical device.
+        On Android, add the Google Play services version (Settings → Apps → Google Play services).
+        If you tested several, list them comma separated.
+      placeholder: ex. iPhone 16 Pro (iOS 26.1, physical), Pixel 7 (Android 15, Play services 26.11, physical)
+    validations:
+      required: true
+  - type: input
+    attributes:
+      label: Payment gateway
+      description: The gateway that charges the token, and the Google Pay tokenization type.
+      placeholder: ex. Stripe, PAYMENT_GATEWAY
+    validations:
+      required: false
+  - type: input
+    attributes:
+      label: '@gmisoftware/react-native-pay version'
+      placeholder: ex. 0.2.0
+    validations:
+      required: true
+  - type: input
+    attributes:
+      label: React Native version
+      description: The library requires the New Architecture.
+      placeholder: ex. 0.86.0
+    validations:
+      required: true
+  - type: input
+    attributes:
+      label: react-native-nitro-modules version
+      placeholder: ex. 0.36.1
+    validations:
+      required: true
+  - type: input
+    attributes:
+      label: Expo SDK version
+      description: Leave empty if this is a bare React Native app.
+      placeholder: ex. 57.0.0
+    validations:
+      required: false
+  - type: dropdown
+    attributes:
+      label: Can you reproduce this in the example app?
+      description: >
+        Run the example app (`example/`, see [Example app](https://github.com/gmi-software/react-native-pay/tree/main/example)) and check whether the problem shows up there too.
+        **Note:** an issue that does not reproduce in the example app and ships no reproduction is much harder to act on.
+      options:
+        - I didn't try (⚠️ your issue may take much longer to get looked at)
+        - Yes, I can reproduce it in the example app
+        - 'No, the example app works fine'
+      default: 0
+    validations:
+      required: true
+  - type: checkboxes
+    attributes:
+      label: Additional information
+      description: Please check all the boxes that apply
+      options:
+        - label: I am using Expo with a development build
+        - label: I pass `onAuthorize`
+        - label: I use a sheet callback (`onShippingAddressChange`, `onShippingMethodChange`, `onPaymentMethodChange` or `onCouponCodeChange`)
+        - label: I checked [Troubleshooting](https://github.com/gmi-software/react-native-pay/blob/main/docs/troubleshooting.md) and [Limitations](https://github.com/gmi-software/react-native-pay/blob/main/docs/limitations.md), and my issue is not listed there.
+          required: true
+        - label: I searched for [similar issues in this repository](https://github.com/gmi-software/react-native-pay/issues) and found none.
+          required: true
