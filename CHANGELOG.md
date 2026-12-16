@@ -34,7 +34,7 @@ All notable changes to this project are documented in this file.
   it needs Google's approval. A missing `publicKey` fails with `'CONFIGURATION'` in every
   environment, and `PRODUCTION` then needs no gateway values. Omitted or `{ type: 'gateway' }`
   sends the same request as before. See
-  [Direct tokenization](https://gmi-software.github.io/react-native-pay/docs/setup/android-google-pay#direct-tokenization)
+  [Direct tokenization](https://github.com/gmi-software/react-native-pay/blob/main/docs/setup/android-google-pay.md#direct-tokenization)
   ([#89](https://github.com/gmi-software/react-native-pay/issues/89)).
 - **ISO 3166-2 region codes in Google Pay addresses.** `CNPostalAddress` adds
   `isoAdministrativeArea`, the region as an ISO 3166-2 code such as `'US-CA'`, for tax and shipping
@@ -63,7 +63,7 @@ All notable changes to this project are documented in this file.
   the sheet (see Changed). An `error` from `onPaymentMethodChange` isn't shown, and Google
   Pay has no coupon field. Without `onAuthorize`, the library accepts the payment in the sheet,
   since Google Pay needs its authorization callback with the others. See
-  [On Android](https://gmi-software.github.io/react-native-pay/docs/guides/dynamic-cart#on-android)
+  [On Android](https://github.com/gmi-software/react-native-pay/blob/main/docs/guides/dynamic-cart.md#on-android)
   ([#72](https://github.com/gmi-software/react-native-pay/issues/72)).
 - **`onAuthorize` inside the Google Pay sheet.** With `onAuthorize`, Android now asks Google Pay
   for its `PAYMENT_AUTHORIZATION` callback, so the sheet stays open until your callback settles and
@@ -114,7 +114,7 @@ All notable changes to this project are documented in this file.
   times out after 25 seconds or returns an invalid update leaves the sheet as it was. With
   `applePayMultiTokenContexts`, an update must keep the total. Android calls them too, except
   `onCouponCodeChange` (see above). See the
-  [guide](https://gmi-software.github.io/react-native-pay/docs/guides/dynamic-cart#update-the-cart-in-the-sheet)
+  [guide](https://github.com/gmi-software/react-native-pay/blob/main/docs/guides/dynamic-cart.md#update-the-cart-in-the-sheet)
   ([#77](https://github.com/gmi-software/react-native-pay/issues/77)).
 - **Subscriptions and later payments.** `PaymentRequest` takes `recurring`, `deferred` or
   `automaticReload`, mapped to PassKit's `PKRecurringPaymentRequest`, `PKDeferredPaymentRequest`
@@ -125,7 +125,7 @@ All notable changes to this project are documented in this file.
   added to the sheet outside the total. `normalizePaymentRequest` checks them against the stricter
   of Apple Pay's and Google Pay's rules. Below iOS 16 (16.4 for `deferred`) the payment fails with
   `code: 'NOT_AVAILABLE'`. See the
-  [guide](https://gmi-software.github.io/react-native-pay/docs/guides/merchant-tokens).
+  [guide](https://github.com/gmi-software/react-native-pay/blob/main/docs/guides/merchant-tokens.md).
 - **Payments to several merchants (iOS).** `PaymentRequest.applePayMultiTokenContexts` maps to
   PassKit's `multiTokenContexts`: one sheet pays several merchants, such as a marketplace order or
   a trip with a flight and a hotel. The result keeps its single `token`; each merchant's
@@ -133,7 +133,7 @@ All notable changes to this project are documented in this file.
   add up to exactly the total (PassKit refuses less, although Apple's documentation allows it),
   all shipping methods must cost the same, and the field can't be combined with `recurring`,
   `deferred` or `automaticReload`. Below iOS 16 the payment fails with `code: 'NOT_AVAILABLE'`; Android ignores
-  it. See the [guide](https://gmi-software.github.io/react-native-pay/docs/guides/multi-merchant).
+  it. See the [guide](https://github.com/gmi-software/react-native-pay/blob/main/docs/guides/multi-merchant.md).
 
 ### Changed
 
@@ -220,7 +220,7 @@ All notable changes to this project are documented in this file.
 
 ### Docs
 
-- A [Stripe cookbook](https://gmi-software.github.io/react-native-pay/docs/integrations/stripe):
+- A [Stripe cookbook](https://github.com/gmi-software/react-native-pay/blob/main/docs/integrations/stripe.md):
   Google Pay with Stripe's tokenization parameters, Apple Pay with a certificate from Stripe's
   request, turning either token into a Stripe token, and one PaymentIntent per order. The README
   and the Android setup page no longer show Stripe with a `googlePayGatewayMerchantId`, which
@@ -230,6 +230,11 @@ All notable changes to this project are documented in this file.
   `onAuthorize`.
 - The docs say iOS reads the merchant ID from the Info.plist key the Expo plugin writes, not from the
   entitlements, and correct the token encoding, troubleshooting, compatibility and contributing pages.
+- The docs moved from the Docusaurus site at gmi-software.github.io/react-native-pay to markdown in
+  [`docs/`](https://github.com/gmi-software/react-native-pay/tree/main/docs), and the README is
+  shorter: installation, a usage example and a table of the docs, which hold the API reference, the
+  setup and the guides it used to repeat. The Apple Pay warnings of the iOS handler and the Expo
+  plugin link there.
 
 ## 0.1.0 — 2026-10-27
 
@@ -355,7 +360,7 @@ Promise, and the pay buttons take a plain function as `onPress`, without `callba
   those of its payment request. To migrate, `await` the call and read `isSupported` where you read
   `canMakePayments` (the same check on iOS, and the one Google recommends for showing the button on
   Android). See
-  [Check availability](https://gmi-software.github.io/react-native-pay/docs/guides/availability).
+  [Check availability](https://github.com/gmi-software/react-native-pay/blob/main/docs/guides/availability.md).
 - **`HybridPaymentHandler.canMakePayments(networks)` is removed.** It answered the same question as
   `hasActiveCard`: call `payServiceStatus({ supportedNetworks: networks })` and read
   `hasActiveCard`. On Android it never asked the device, so `['visa']` was always `true`.
@@ -472,7 +477,7 @@ Promise, and the pay buttons take a plain function as `onPress`, without `callba
   is shown with `ResolvableApiException.startResolutionForResult`, and results and error messages
   are unchanged. If Android kills the app while the sheet is open, the payment is dropped and
   nothing is charged; see
-  [Android (Google Pay)](https://gmi-software.github.io/react-native-pay/docs/setup/android-google-pay#if-android-kills-the-app-during-payment).
+  [Android (Google Pay)](https://github.com/gmi-software/react-native-pay/blob/main/docs/setup/android-google-pay.md#if-android-kills-the-app-during-payment).
 - **Build files.** The podspec's `source` points to this repository instead of the Nitro template,
   the unused `GOOGLE_PAY_ENVIRONMENT` Gradle property is gone (the environment comes from
   `googlePayEnvironment`), and the Android build uses `lint {}` and Gradle's assignment syntax.

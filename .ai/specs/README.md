@@ -120,12 +120,11 @@ This ensures the `.ai/specs/` folder remains a reliable reference for understand
 
 ## Documentation (docs/)
 
-The **technical documentation** for the package lives in the **`docs/`** folder at the repo root. It is a Docusaurus site (English, dark theme) and is the main reference for users: installation, setup, API reference, guides, troubleshooting, compatibility.
+The **user documentation** lives in **`docs/`** at the repo root, as plain markdown (English): installation and setup, API reference, guides, provider cookbooks, troubleshooting, compatibility. The root README's Documentation table links every page.
 
-- **Location**: `docs/` (root). Content pages live under `docs/docs/` (e.g. `docs/docs/api/use-payment-checkout.md`, `docs/docs/setup/ios-apple-pay.md`).
-- **Structure**: Intro, Quick Start, Payment flow, Installation & Setup, API Reference (hook, components, handler, utils, types), Guides, Troubleshooting, Examples, Compatibility.
-- **Build**: From repo root, `bun run docs:start` (dev server) or `bun run docs:build` (static build). The docs workflow runs on tag push only (see `.github/workflows/docs.yml`).
-- **Syncing with specs**: When a spec or the implementation changes public API, setup steps, or behavior, the corresponding docs pages under `docs/docs/` should be created, updated, or removed so the docs stay accurate. Prefer updating docs in the same change (or follow-up) that touches the code or spec.
+- **Location**: `docs/api/`, `docs/setup/`, `docs/guides/`, `docs/integrations/`, and `docs/compatibility.md`, `docs/limitations.md`, `docs/troubleshooting.md`.
+- **Checks**: `cd package && bun run check:docs` type-checks the snippets and checks every relative link and anchor.
+- **Syncing with specs**: When a spec or the implementation changes public API, setup steps, or behavior, the corresponding pages under `docs/` should be created, updated, or removed so the docs stay accurate. Prefer updating docs in the same change (or follow-up) that touches the code or spec.
 
 ## Related Resources
 

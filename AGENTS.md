@@ -6,30 +6,29 @@ This guide helps automated agents submit high-quality PRs for this repo.
 
 - `package/` is the published library (TypeScript + native code via Nitro).
 - `example/` is an Expo app used for manual verification.
-- `docs/` is the technical documentation (Docusaurus, English). User-facing docs live under `docs/docs/` (API, setup, guides, troubleshooting, etc.). Run `bun run docs:start` or `bun run docs:build` from root.
-- Root `package.json` defines the workspace.
+- `docs/` is the user documentation, plain markdown in English: `api/`, `setup/`, `guides/`, `integrations/`, plus `compatibility.md`, `limitations.md` and `troubleshooting.md`. The README's Documentation table links every page.
+- `ARCHITECTURE.md` describes the layers and how a payment runs; `.ai/specs/` holds the design specs.
+- Root `package.json` defines the workspace and the shared dev tooling, configured at the root: ESLint (`eslint.config.mjs`), Prettier (`.prettierrc`) and commitlint (`commitlint.config.js`) with its Husky hook.
 
 ## Local setup
 
 ```bash
-bun install
-cd package && bun install
-cd example && bun install
+bun install   # from the root: installs every workspace and the commit-msg hook
 ```
 
 ## Common workflows
 
 - Generate Nitro bindings: `cd package && bun run specs`
 - Typecheck: `cd package && bun run typecheck`
-- Lint: `cd package && bun run lint` (fails on warnings). Fix: `cd package && bun run lint:fix`
+- Lint: `bun run lint` from the root (library and example; fails on warnings, and checks the library's formatting with Prettier). Fix: `cd package && bun run lint:fix`
 - Test (all): `cd package && bun run test`
 - Test (single file): `cd package && bun run test -- src/hooks/__tests__/usePaymentCheckout.integration.test.ts`
-- Docs snippets: `cd package && bun run check:docs` (type-checks the `ts`/`tsx` fences in `README.md` and `docs/docs` against `package/src`)
+- Docs: `cd package && bun run check:docs` (type-checks the `ts`/`tsx` fences in `README.md`, `docs/` and `example/README.md` against `package/src`, then checks every relative link and `#anchor` in the tracked markdown)
 - Package contents: `cd package && bun run check:pack` (builds `lib/`, then checks what `npm pack` would publish)
 - Android unit tests (JDK 17): `cd example && npx expo prebuild --platform android`, then `cd android && ./gradlew :gmisoftware_react-native-pay:testDebugUnitTest`
 - iOS unit tests: `cd example && npx expo prebuild --platform ios`, then `cd ios && xcodebuild test -workspace example.xcworkspace -scheme NitroPay-Unit-Tests -destination 'platform=iOS Simulator,name=<iPhone>'`, with a name from `xcrun simctl list devices available`. Tests live in `package/ios/Tests`; the example links them through `expo-build-properties` in `app.json`.
 - Run example: `cd example && npx expo prebuild && npx expo run:ios` or `npx expo run:android`
-- Docs (dev): `bun run docs:start`. Docs (build): `bun run docs:build`
+- Commits: [Conventional Commits](https://www.conventionalcommits.org/), checked by commitlint in a Husky hook and in CI on pull requests.
 - Release: CI publishes to npm when a `v<version>` tag is pushed; never run `npm publish` locally. Steps in `RELEASING.md`.
 
 ## Nitro Modules notes
@@ -41,9 +40,9 @@ cd example && bun install
 ## Change guidelines
 
 - Keep PRs small and scoped to one objective.
-- If you change public APIs, update `README.md` and any types.
-- **Docs (`docs/`)**: When you add, change, or remove public API, setup steps, or user-facing behavior, create, update, or delete the relevant pages under `docs/docs/` so the Docusaurus docs stay in sync. Examples: new hook option → `docs/docs/api/use-payment-checkout.md`; plugin config change → `docs/docs/setup/expo-plugin.md`; new guide → add under `docs/docs/guides/` and reference in `docs/sidebars.ts`. All docs content is in English.
-- **Code snippets** in `README.md` and `docs/docs/` must compile (`bun run check:docs`): include their imports. Mark a snippet that cannot compile on its own (type listings, short fragments, server code) with `no-check` after the language, as in ` ```ts no-check `. Snippets that render `ApplePayButton` or `GooglePayButton` cannot be `no-check`.
+- If you change public APIs, update the types, the page in `docs/` and, for a new page or feature, the README's Documentation table or feature table.
+- **Docs (`docs/`)**: When you add, change, or remove public API, setup steps, or user-facing behavior, create, update, or delete the relevant pages under `docs/`. Examples: new hook option → `docs/api/use-payment-checkout.md`; plugin config change → `docs/setup/expo-plugin.md`; new guide → add under `docs/guides/` and link it from the README's Documentation table. Link between pages with relative paths (`../api/types.md#paymentrequest`). All docs content is in English.
+- **Code snippets** in `README.md` and `docs/` must compile (`bun run check:docs`): include their imports. Mark a snippet that cannot compile on its own (type listings, short fragments, server code) with `no-check` after the language, as in ` ```ts no-check `. Snippets that render `ApplePayButton` or `GooglePayButton` cannot be `no-check`.
 - If you touch native code, validate both iOS and Android paths.
 - Avoid drive-by refactors and formatting-only changes.
 
@@ -64,14 +63,13 @@ Example template:
 
 ## Test plan
 - [ ] `cd package && bun run typecheck` (not run)
-- [ ] `cd package && bun run lint` (not run)
+- [ ] `bun run lint` (not run)
 - [ ] `cd package && bun run test:ci` (not run)
 - [ ] `./gradlew :gmisoftware_react-native-pay:testDebugUnitTest` in `example/android` (if you changed Kotlin; not run)
 - [ ] `xcodebuild test ... -scheme NitroPay-Unit-Tests` in `example/ios` (if you changed Swift; not run)
 - [ ] `cd example && bunx expo run:ios` (not run)
 - [ ] `cd example && bunx expo run:android` (not run)
-- [ ] `cd package && bun run check:docs` (if you changed code snippets in `README.md` or `docs/`; not run)
-- [ ] `bun run docs:build` (if you changed `docs/` or public API/setup; not run)
+- [ ] `cd package && bun run check:docs` (if you changed `README.md` or `docs/`; not run)
 
 ## Risk
 - ...

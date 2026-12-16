@@ -1,6 +1,7 @@
 /**
- * Type-checks the TypeScript snippets in README.md and docs/docs against
- * package/src, so copied examples compile.
+ * Type-checks the TypeScript snippets in the repository's tracked markdown
+ * (README.md, docs/ and example/README.md) against package/src, so copied
+ * examples compile.
  *
  * Every `ts`, `typescript` and `tsx` fence is compiled as its own module.
  * Add `no-check` after the language (```ts no-check) for a snippet that is
@@ -15,12 +16,16 @@ const repoDir = path.join(packageDir, '..')
 const outDir = path.join(packageDir, 'node_modules', '.cache', 'doc-snippets')
 const LANGUAGES = { ts: 'ts', typescript: 'ts', tsx: 'tsx' }
 
-function markdownFiles(dir) {
-  return fs.readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
-    const file = path.join(dir, entry.name)
-    if (entry.isDirectory()) return markdownFiles(file)
-    return /\.mdx?$/.test(entry.name) ? [file] : []
-  })
+// Tracked files only, so local notes in docs/ are left out.
+function markdownFiles() {
+  return execFileSync(
+    'git',
+    ['ls-files', 'README.md', 'docs/*.md', 'example/README.md'],
+    { cwd: repoDir, encoding: 'utf8' }
+  )
+    .split('\n')
+    .filter(Boolean)
+    .map((file) => path.join(repoDir, file))
 }
 
 function extractSnippets(file) {
@@ -56,10 +61,7 @@ function extractSnippets(file) {
   return snippets
 }
 
-const snippets = [
-  path.join(repoDir, 'README.md'),
-  ...markdownFiles(path.join(repoDir, 'docs', 'docs')),
-].flatMap(extractSnippets)
+const snippets = markdownFiles().flatMap(extractSnippets)
 const checked = snippets.filter((snippet) => !snippet.skip)
 
 // Readers copy pay button examples as they are, so those always compile.

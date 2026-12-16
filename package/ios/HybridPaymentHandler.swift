@@ -13,7 +13,7 @@ private enum ErrorMessage {
     static let authorizationFailed = "Payment authorization failed"
     static let authorizationTimedOut = "Payment authorization timed out"
     static let negativeTotal = "Payment total must not be negative"
-    static let sheetClosedEarly = "The Apple Pay sheet closed less than \(Int(SheetCloseTiming.threshold)) s after it appeared, before authorization. startPayment reports this as a cancel. If you didn't close the sheet yourself, Apple Pay probably refused the request: check that the merchant ID is set up for Apple Pay. See https://gmi-software.github.io/react-native-pay/docs/troubleshooting#the-apple-pay-sheet-closes-right-away"
+    static let sheetClosedEarly = "The Apple Pay sheet closed less than \(Int(SheetCloseTiming.threshold)) s after it appeared, before authorization. startPayment reports this as a cancel. If you didn't close the sheet yourself, Apple Pay probably refused the request: check that the merchant ID is set up for Apple Pay. See https://github.com/gmi-software/react-native-pay/blob/main/docs/troubleshooting.md#the-apple-pay-sheet-closes-right-away"
     static let couponCodeWithoutCallback = "couponCode needs onCouponCodeChange: the payer could change the code and nothing would happen"
 
     static func unknownMerchantCapability(_ capability: String) -> String {

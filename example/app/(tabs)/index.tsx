@@ -19,7 +19,7 @@ import {
 } from "@gmisoftware/react-native-pay";
 
 // Rehearses the release checklist:
-// https://gmi-software.github.io/react-native-pay/docs/guides/testing#release-checklist
+// https://github.com/gmi-software/react-native-pay/blob/main/docs/guides/testing.md#release-checklist
 const SIMULATED_SERVER_MODES = ["off", "approve", "decline", "slow"] as const;
 type SimulatedServerMode = (typeof SIMULATED_SERVER_MODES)[number];
 
