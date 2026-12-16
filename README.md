@@ -571,7 +571,7 @@ const isBusy = HybridPaymentHandler.isPaymentInProgress();
 
 iOS only: opens Wallet so the user can add a card. Call it from an `ApplePayButton` with `buttonType="setUp"`. It does nothing on Android, where the Google Pay sheet lets the user add a card.
 
-On iOS 26.4 and later it passes your merchant ID to Wallet, so Apple can attribute a card added there to your app. It uses the first ID in `ReactNativePayApplePayMerchantIdentifiers`, or `options.applePayMerchantIdentifier` when given.
+On iOS 26.4 and later it passes your merchant ID to Wallet, so Apple can attribute a card added there to your app. It uses the first ID in `ReactNativePayApplePayMerchantIdentifiers`, or `options.applePayMerchantIdentifier` when given. An app built with Xcode older than 26.4, or with no merchant ID configured, opens the setup without one.
 
 ---
 

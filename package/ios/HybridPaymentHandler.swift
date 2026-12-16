@@ -854,10 +854,10 @@ class HybridPaymentHandler: HybridPaymentHandlerSpec {
         // Hands over to Wallet (Settings on iPad); does nothing without Apple Pay support.
         DispatchQueue.main.async {
             let library = PKPassLibrary()
-            // iOS 26.4 attributes a card added in the setup to the merchant ID.
-            // Needs the iOS 26.4 SDK, which ships with Swift 6.3.
+            // iOS and visionOS 26.4 attribute a card added in the setup to the merchant ID.
+            // Needs the 26.4 SDK, which ships with Swift 6.3.
             #if compiler(>=6.3)
-            if #available(iOS 26.4, *), let merchantIdentifier {
+            if #available(iOS 26.4, visionOS 26.4, *), let merchantIdentifier {
                 library.openPaymentSetup(merchantIdentifier: merchantIdentifier)
                 return
             }
