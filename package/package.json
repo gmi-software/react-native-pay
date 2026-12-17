@@ -10,7 +10,7 @@
   "module": "lib/index",
   "devDependencies": {
     "@react-native/jest-preset": "0.86.0",
-    "@testing-library/react-native": "^13.3.3",
+    "@testing-library/react-native": "^14.1.1",
     "@types/jest": "^30.0.0",
     "@types/react": "^19.2.0",
     "babel-jest": "^30.2.0",
@@ -19,7 +19,7 @@
     "react-native-nitro-modules": "^0.36.1",
     "react-test-renderer": "19.2.3",
     "release-it": "^21.1.1",
-    "typescript": "^5.8.3"
+    "typescript": "^6.0.3"
   },
   "peerDependencies": {
     "react": "*",
