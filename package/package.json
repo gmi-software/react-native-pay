@@ -9,18 +9,13 @@
   "main": "lib/index",
   "module": "lib/index",
   "devDependencies": {
-    "@react-native/eslint-config": "0.86.0",
     "@react-native/jest-preset": "0.86.0",
     "@testing-library/react-native": "^13.3.3",
     "@types/jest": "^30.0.0",
     "@types/react": "^19.2.0",
     "babel-jest": "^30.2.0",
-    "eslint": "^8.57.0",
-    "eslint-config-prettier": "^9.1.0",
-    "eslint-plugin-prettier": "^5.2.1",
     "jest": "^30.2.0",
     "nitrogen": "^0.36.1",
-    "prettier": "^3.3.3",
     "react-native-nitro-modules": "^0.36.1",
     "react-test-renderer": "19.2.3",
     "release-it": "^21.1.1",
@@ -41,43 +36,6 @@
     "url": "https://github.com/gmi-software/react-native-pay/issues"
   },
   "description": "Pay for iOS and Android with React Native Pay",
-  "eslintConfig": {
-    "root": true,
-    "extends": [
-      "@react-native",
-      "prettier"
-    ],
-    "plugins": [
-      "prettier"
-    ],
-    "overrides": [
-      {
-        "files": [
-          "jest.setup.js"
-        ],
-        "env": {
-          "jest": true
-        }
-      }
-    ],
-    "rules": {
-      "prettier/prettier": [
-        "warn",
-        {
-          "quoteProps": "consistent",
-          "singleQuote": true,
-          "tabWidth": 2,
-          "trailingComma": "es5",
-          "useTabs": false
-        }
-      ]
-    }
-  },
-  "eslintIgnore": [
-    "node_modules/",
-    "lib/",
-    "android/build/"
-  ],
   "files": [
     "src",
     "react-native.config.js",
@@ -99,7 +57,8 @@
     "app.plugin.js",
     "nitro.json",
     "*.podspec",
-    "README.md"
+    "README.md",
+    "LICENSE"
   ],
   "homepage": "https://gmi.software/open-source",
   "keywords": [
@@ -113,14 +72,6 @@
     "javascript"
   ],
   "license": "MIT",
-  "prettier": {
-    "quoteProps": "consistent",
-    "singleQuote": true,
-    "tabWidth": 2,
-    "trailingComma": "es5",
-    "useTabs": false,
-    "semi": false
-  },
   "publishConfig": {
     "access": "public",
     "registry": "https://registry.npmjs.org/"
@@ -138,7 +89,7 @@
     "lint:fix": "eslint \"**/*.{js,ts,tsx}\" --fix",
     "typescript": "tsc -p tsconfig.build.json",
     "check:pack": "node scripts/check-pack.js",
-    "check:docs": "node scripts/check-doc-snippets.js",
+    "check:docs": "node scripts/check-doc-snippets.js && node scripts/check-doc-links.js",
     "specs": "tsc -p tsconfig.build.json && nitrogen --logLevel=\"debug\"",
     "release": "release-it"
   },

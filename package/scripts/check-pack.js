@@ -18,6 +18,7 @@ const REQUIRED_FILES = [
   'nitro.json',
   'NitroPay.podspec',
   'README.md',
+  'LICENSE',
 ]
 const FORBIDDEN_PATHS = [
   /(^|\/)__tests__\//,

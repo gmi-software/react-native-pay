@@ -222,7 +222,7 @@ object PaymentMapper {
     /**
      * Maps a Google Pay status code, a `WalletConstants.ERROR_CODE_*` or
      * `CommonStatusCodes` value, to an error code.
-     * Keep in sync with the table in docs/docs/payment-flow.md#error-codes.
+     * Keep in sync with the table in docs/guides/payment-flow.md#error-codes.
      */
     fun mapWalletErrorCode(statusCode: Int?): PaymentErrorCode {
         return when (statusCode) {

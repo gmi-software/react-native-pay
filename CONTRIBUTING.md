@@ -1,373 +1,138 @@
-# Contributing to React Native Pay
+# Contributing
 
-Thank you for your interest in contributing to React Native Pay! This document provides guidelines and instructions for contributing to the project.
+## Repository layout
 
-## Table of Contents
+- `package/`: the published library (`@gmisoftware/react-native-pay`). Its
+  layers are described in [ARCHITECTURE.md](ARCHITECTURE.md).
+- `example/`: Expo SDK 57 development-build app with a checkout, both pay
+  buttons and a simulated server. It also runs the iOS unit tests.
+- `docs/`: setup, guides, provider cookbooks and the API reference.
+- `.ai/specs/`: design specs for the module, the checkout flow, the Expo plugin
+  and the quality gates.
 
-- [Code of Conduct](#code-of-conduct)
-- [Getting Started](#getting-started)
-- [Development Setup](#development-setup)
-- [Project Structure](#project-structure)
-- [Development Workflow](#development-workflow)
-- [AI Spec-Driven Development](#ai-spec-driven-development)
-- [Code Style](#code-style)
-- [Testing](#testing)
-- [Nitro Modules](#nitro-modules)
-- [Pull Request Process](#pull-request-process)
-- [What to Contribute](#what-to-contribute)
+Bun workspaces: one `bun install` at the root installs the library, the
+example and the dev tooling.
 
-## Code of Conduct
+## Setup
 
-This project adheres to a [Code of Conduct](CODE_OF_CONDUCT.md). By participating, you are expected to uphold this code.
-
-## Getting Started
-
-1. **Fork the repository** on GitHub
-2. **Clone your fork** locally:
-   ```bash
-   git clone https://github.com/YOUR_USERNAME/react-native-pay.git
-   cd react-native-pay
-   ```
-3. **Add the upstream remote**:
-   ```bash
-   git remote add upstream https://github.com/gmi-software/react-native-pay.git
-   ```
-
-## Development Setup
-
-### Prerequisites
-
-- Node.js (v22.13 or higher, as Expo SDK 57 requires)
-- bun
-- React Native development environment
-- For iOS: Xcode and CocoaPods
-- For Android: Android Studio and Android SDK
-- Expo CLI (for running the example app)
-
-### Installation
-
-```bash
-# Install root dependencies
+```sh
 bun install
-
-# Install package dependencies
-cd package && bun install
-
-# Install example app dependencies
-cd ../example && bun install
-
-# Generate Nitro bindings (required after cloning)
-cd ../package
-bun run specs
 ```
 
-### Running the Example App
+Toolchain: Node 22.13+ (Expo SDK 57), Bun 1.3, Xcode with CocoaPods, JDK 17
+and the Android SDK. `bun install` also installs the Husky `commit-msg` hook.
 
-The example app in `/example` is used for testing and verification:
+## Everyday commands
 
-```bash
-cd example
-
-# iOS
-npx expo prebuild
-npx expo run:ios
-
-# Android
-npx expo prebuild
-npx expo run:android
+```sh
+bun run lint                            # library and example, fails on warnings; Prettier formatting included
+bun run typecheck
+bun run test                            # Jest, single run
+cd package && bun run specs             # regenerate Nitro bindings after editing *.nitro.ts
+cd package && bun run check:docs        # compile every TypeScript snippet in the docs, check every relative link
+cd package && bun run check:pack        # build lib/ and check what npm pack would publish
 ```
 
-**Note**: Payment functionality requires real devices. Simulator/Emulator support is limited.
+A single test file:
 
-## Project Structure
-
-```
-react-native-pay/
-├── package/              # Main library package
-│   ├── src/              # TypeScript source
-│   │   ├── hooks/        # React hooks
-│   │   ├── specs/        # Nitro Module specifications (*.nitro.ts)
-│   │   ├── types/        # TypeScript type definitions
-│   │   ├── utils/        # Utility functions
-│   │   └── plugin/       # Expo config plugins
-│   ├── ios/              # iOS native code (Swift)
-│   ├── android/          # Android native code (Kotlin, C++)
-│   ├── nitrogen/         # Generated Nitro bindings (do not edit)
-│   └── package.json
-├── example/              # Example Expo app for testing
-└── README.md
-```
-
-## Development Workflow
-
-### 1. Create a Branch
-
-```bash
-git checkout main
-git pull upstream main
-git checkout -b feature/your-feature-name
-```
-
-Use descriptive branch names:
-- `feature/add-shipping-address`
-- `fix/google-pay-error-handling`
-- `docs/update-api-documentation`
-
-### 2. Make Your Changes
-
-- Write clean, maintainable code
-- Follow existing patterns and conventions
-- Add JSDoc comments for public APIs
-- Update types when adding new features
-
-### 3. Test Your Changes
-
-Before submitting a PR, ensure:
-
-- [ ] TypeScript compiles without errors: `cd package && bun run typecheck`
-- [ ] Linting passes: `cd package && bun run lint`
-- [ ] Automated tests pass: `cd package && bun run test:ci`
-- [ ] Example app runs on iOS (if applicable)
-- [ ] Example app runs on Android (if applicable)
-- [ ] Tested in both TEST and PRODUCTION modes (for payment features)
-
-### 4. Update Documentation
-
-- Update `README.md` for API changes
-- Add code examples for new features
-- Update type definitions if needed
-- **Docs site (`docs/`)**: The technical documentation is in the `docs/` folder (Docusaurus, English). When you change public API, setup, or behavior, update the relevant page under `docs/docs/` (e.g. `api/use-payment-checkout.md`, `setup/ios-apple-pay.md`). Run `bun run docs:build` locally to verify the site builds. The docs workflow runs only when a new tag is pushed (see `.github/workflows/docs.yml`), not on every PR.
-
-## AI Spec-Driven Development
-
-This repository follows **AI spec-driven development** for important changes in `package/`.
-
-The source of truth for architecture and behavior lives in `.ai/specs/`. Code and specs must evolve together.
-
-### Core Rules
-
-- Always check for an existing relevant spec before implementing changes.
-- For significant feature/API/architecture updates, update the matching spec in `.ai/specs/`.
-- For new modules or major new features, create a new spec file.
-- Keep each spec changelog updated with a dated entry.
-- If you add a new spec file, update `.ai/specs/README.md` specification table.
-
-### Naming and Structure
-
-- New spec files must follow: `SPEC-{next-number}-{YYYY-MM-DD}-{kebab-title}.md`
-- Follow the section guidance from `.ai/specs/README.md` and `.ai/specs/AGENTS.md`.
-- Include only applicable sections (for example: Overview, Architecture, API Contracts, Configuration, Changelog).
-
-### Practical Workflow
-
-1. **Before coding**
-   - Read the related spec in `.ai/specs/`
-   - Confirm constraints, contracts, and assumptions
-2. **While implementing**
-   - Keep notes on behavior/API/config changes that must be reflected in specs
-3. **After implementation**
-   - Update existing spec(s) or create a new one
-   - Add a changelog entry with date and summary
-   - Update `.ai/specs/README.md` if a new spec was created
-
-### Pull Requests
-
-Include spec changes in the same PR as the code change whenever possible. If specs are intentionally deferred, explain why in the PR description.
-
-## Code Style
-
-### TypeScript
-
-- Follow existing TypeScript patterns in the codebase
-- Use TypeScript strict mode
-- Prefer explicit types over `any`
-- Export types from `src/types/index.ts`
-
-### Formatting
-
-- Prettier is configured and runs automatically
-- Use single quotes for strings
-- Use 2 spaces for indentation
-- No semicolons (as per project config)
-
-### Naming Conventions
-
-- **Files**: camelCase for utilities, PascalCase for components/types
-- **Functions**: camelCase
-- **Types/Interfaces**: PascalCase
-- **Constants**: UPPER_SNAKE_CASE
-
-### JSDoc Comments
-
-Add JSDoc comments for all public APIs:
-
-```typescript
-/**
- * Initiates a payment checkout flow.
- * @param request - Payment request configuration
- * @returns Promise resolving to payment result
- * @throws {PaymentError} If payment fails or is cancelled
- */
-export async function checkout(request: PaymentRequest): Promise<PaymentResult> {
-  // ...
-}
-```
-
-## Testing
-
-### Automated Tests
-
-The library now includes automated tests using:
-
-- **Jest** for unit tests
-- **React Native Testing Library** for integration tests (hooks/components)
-
-Run tests from the `package/` workspace:
-
-```bash
-# Run all tests
-cd package && bun run test
-
-# Run tests in CI mode (single run, no watch)
-cd package && bun run test:ci
-
-# Run a single test file
+```sh
 cd package && bun run test -- src/hooks/__tests__/usePaymentCheckout.integration.test.ts
 ```
 
-### Manual Testing
+Android JVM unit tests (request building, mapping, the sheet's authorization
+and updates), with JDK 17:
 
-Automated coverage does not replace device verification for payment flows. Manual testing is still required:
-
-1. **Test on Real Devices**: Payment features require real iOS/Android devices
-2. **Test Both Platforms**: Verify changes work on both iOS and Android
-3. **Test Both Environments**: Use both TEST and PRODUCTION payment environments
-4. **Test Error Cases**: Verify error handling works correctly
-
-### Testing Checklist
-
-- [ ] Unit and integration tests pass locally (`cd package && bun run test:ci`)
-- [ ] Payment flow completes successfully
-- [ ] Error handling works for invalid inputs
-- [ ] UI components render correctly
-- [ ] TypeScript types are correct
-- [ ] No console errors or warnings
-
-## Nitro Modules
-
-This project uses [Nitro Modules](https://nitro.margelo.com/) for native bindings.
-
-### Important Notes
-
-- **Spec Files**: Located in `package/src/specs/*.nitro.ts`
-- **Generated Code**: The `package/nitrogen/` directory contains generated bindings - **do not edit manually**
-- **Regeneration**: After changing any `*.nitro.ts` file, run:
-  ```bash
-  cd package
-  bun run specs
-  ```
-- **Type Generation**: The `specs` command generates both native bindings and TypeScript types
-
-### Working with Nitro Specs
-
-1. Edit the `.nitro.ts` specification file
-2. Run `bun run specs` to regenerate bindings
-3. Implement native code in Swift (iOS) or Kotlin (Android)
-4. Test thoroughly on both platforms
-
-## Pull Request Process
-
-### Before Submitting
-
-1. **Sync with upstream**:
-   ```bash
-   git checkout main
-   git pull upstream main
-   git checkout your-branch
-   git rebase main
-   ```
-
-2. **Ensure all checks pass**:
-   - TypeScript compilation
-   - Linting
-   - Automated tests
-   - Manual testing
-
-3. **Write a clear description**:
-   - What changes were made
-   - Why the changes were needed
-   - How to test the changes
-   - Any breaking changes
-
-### PR Description Template
-
-```markdown
-## Summary
-- Brief description of changes
-- Key improvements or fixes
-
-## Changes
-- List of specific changes made
-
-## Testing
-- [ ] TypeScript compiles: `cd package && bun run typecheck`
-- [ ] Linting passes: `cd package && bun run lint`
-- [ ] Automated tests pass: `cd package && bun run test:ci`
-- [ ] Tested on iOS (device)
-- [ ] Tested on Android (device)
-- [ ] Tested in TEST mode
-- [ ] Tested in PRODUCTION mode
-
-## Screenshots/Videos
-(If applicable)
-
-## Related Issues
-Closes #(issue number)
-
-## Breaking Changes
-(If any, describe migration path)
+```sh
+cd example && npx expo prebuild --platform android
+cd android && ./gradlew :gmisoftware_react-native-pay:testDebugUnitTest
 ```
 
-### Review Process
+iOS unit tests (PassKit mapping, request builders, the sheet session). They
+live in `package/ios/Tests`, and the example links them through
+`expo-build-properties` in `app.json`:
 
-- PRs will be reviewed by maintainers
-- Address feedback promptly
-- Keep PRs focused and reasonably sized
-- Be patient and respectful during reviews
+```sh
+cd example && npx expo prebuild --platform ios
+cd ios && xcodebuild test -workspace example.xcworkspace -scheme NitroPay-Unit-Tests \
+  -destination 'platform=iOS Simulator,name=<iPhone>'   # a name from `xcrun simctl list devices available`
+```
 
-## What to Contribute
+## Running the example
 
-### Good First Issues
+```sh
+cd example && npx expo prebuild
+npx expo run:ios                        # or run:android
+```
 
-- Documentation improvements
-- Bug fixes
-- Type improvements
-- Example app enhancements
+The Apple Pay sheet opens on the iOS Simulator, but its token can't be
+charged; Google Pay needs a device or an emulator with Google Play services.
+To run a payment end to end, see [Testing payments](docs/guides/testing.md).
+The example's [README](example/README.md) lists what the checkout screen
+shows.
 
-### Feature Requests
+## Change guidelines
 
-Check the [Roadmap](README.md#roadmap) for planned features, or open an issue to discuss new features before implementing.
+- Keep pull requests small and scoped to one objective. Avoid drive-by
+  refactors and formatting-only changes.
+- After editing a `*.nitro.ts` spec, run `cd package && bun run specs` and
+  commit `package/nitrogen/` with it. CI fails when the generated code is out
+  of date.
+- For public API changes, update the types' JSDoc, the page in `docs/api/`,
+  the feature's guide in `docs/guides/` and `CHANGELOG.md`. A new page goes in
+  the README's Documentation table.
+- Docs snippets must compile: include their imports. Mark one that can't
+  compile on its own (type listings, fragments, server code) with `no-check`
+  after the language (` ```ts no-check `). Snippets that render
+  `ApplePayButton` or `GooglePayButton` can't be `no-check`.
+- Validate both iOS and Android for native changes.
+- Significant changes to the module, the checkout flow or the Expo plugin
+  update the matching spec in `.ai/specs/`, with a dated changelog entry.
 
-### Areas Needing Help
+## Commit messages
 
-- Additional payment gateway support
-- Performance optimizations
-- Documentation examples
+This project uses [Conventional Commits](https://www.conventionalcommits.org/).
+Commit messages are validated locally by a Husky hook (installed by
+`bun install`) and on pull requests in CI.
 
-### Reporting Bugs
+```text
+<type>[optional scope]: <description>
+```
 
-1. Check existing issues to avoid duplicates
-2. Use the bug report template
-3. Include:
-   - Steps to reproduce
-   - Expected vs actual behavior
-   - Device/platform information
-   - Code snippets if relevant
+Common types: `feat`, `fix`, `perf`, `docs`, `refactor`, `test`, `build`,
+`ci`, `chore`. Scopes in use: `ios`, `android`, `example`. Mark a breaking
+change with `!`.
 
-## Questions?
+```text
+feat(android): Google Pay gateway parameters
+fix: free the auth token once payment settles
+feat!: startPayment never returns null
+```
 
-- 📧 Email: [support@gmi.software](mailto:support@gmi.software)
-- 🐛 Issues: [GitHub Issues](https://github.com/gmi-software/react-native-pay/issues)
-- 💬 Discussions: [GitHub Discussions](https://github.com/gmi-software/react-native-pay/discussions)
+## Pull requests
 
-Thank you for contributing to React Native Pay! 🎉
+CI runs on every pull request:
+
+- **Commit messages**: commitlint on the pull request's commits
+- **Lint, Typecheck and Tests**: lint, typecheck, the docs check, Jest and the
+  Nitro bindings check
+- **Package contents**: `npm pack`, then the tarball installed into an app
+- **Android** and **iOS**: the example's native build and the library's unit
+  tests
+
+The pull request template asks for a summary, a test plan and the risk. Say
+what you ran, on which platform and device, and in which environment (Apple
+Pay sandbox, Google Pay `TEST`, the Simulator).
+
+## Releasing
+
+Maintainers cut releases from CI, see [RELEASING.md](RELEASING.md).
+
+## Code of conduct
+
+This project follows the [Contributor Covenant](CODE_OF_CONDUCT.md). By taking
+part you are expected to uphold it.
+
+## Security
+
+Do not report vulnerabilities through issues or pull requests. See
+[SECURITY.md](SECURITY.md) for the private reporting channel.

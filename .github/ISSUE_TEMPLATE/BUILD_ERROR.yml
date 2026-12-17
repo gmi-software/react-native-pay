@@ -1,0 +1,122 @@
+name: 🔧 Build Error
+description: The native app fails to build, prebuild, or install pods
+labels: [build/setup]
+body:
+  - type: textarea
+    attributes:
+      label: How were you trying to build the app?
+      description: Explain how you built — Xcode, `expo run:ios`, `pod install`, a Gradle task, EAS Build, CI, or something else. Be as precise as possible.
+      placeholder: I added @gmisoftware/react-native-pay to an Expo SDK 57 app, ran `expo prebuild --clean` and then `expo run:android`, and the build failed in the CMake step of NitroPay.
+    validations:
+      required: true
+  - type: textarea
+    attributes:
+      label: Full build logs
+      description: >
+        Share the full build output, from the first command to the last line.
+        Do not paste only the final few lines — the real cause is usually much earlier.
+
+        **Redact secrets first.** Replace tokens, merchant IDs and credentials with placeholders before pasting.
+      render: shell
+    validations:
+      required: true
+  - type: textarea
+    attributes:
+      label: Project dependencies
+      description: Share the `dependencies` block from your app's `package.json`, so conflicting libraries are visible.
+      render: json
+      placeholder: |
+        "dependencies": {
+          "expo": "~57.0.0",
+          "react-native": "0.86.0",
+          "@gmisoftware/react-native-pay": "^0.2.0",
+          "react-native-nitro-modules": "^0.36.1"
+        }
+    validations:
+      required: true
+  - type: textarea
+    attributes:
+      label: Config plugin
+      description: The `@gmisoftware/react-native-pay` entry of your `app.json` or `app.config.js` plugins, with your merchant ID replaced. Leave empty for a bare React Native app.
+      render: json
+    validations:
+      required: false
+  - type: dropdown
+    attributes:
+      label: Target platforms
+      description: Select every platform the build fails on.
+      multiple: true
+      options:
+        - iOS
+        - Android
+    validations:
+      required: true
+  - type: dropdown
+    attributes:
+      label: Operating system
+      description: Select the operating system you are building on.
+      multiple: true
+      options:
+        - macOS
+        - Windows
+        - Linux
+    validations:
+      required: true
+  - type: input
+    attributes:
+      label: Toolchain
+      description: Xcode version for iOS; JDK, Android Gradle Plugin and NDK versions, and `minSdkVersion`, for Android.
+      placeholder: ex. Xcode 26.6; JDK 17, AGP 8.12, NDK 29.0, minSdk 26
+    validations:
+      required: true
+  - type: input
+    attributes:
+      label: '@gmisoftware/react-native-pay version'
+      placeholder: ex. 0.2.0
+    validations:
+      required: true
+  - type: input
+    attributes:
+      label: React Native version
+      description: The library requires the New Architecture.
+      placeholder: ex. 0.86.0
+    validations:
+      required: true
+  - type: input
+    attributes:
+      label: react-native-nitro-modules version
+      placeholder: ex. 0.36.1
+    validations:
+      required: true
+  - type: input
+    attributes:
+      label: Expo SDK version
+      description: Leave empty if this is a bare React Native app.
+      placeholder: ex. 57.0.0
+    validations:
+      required: false
+  - type: dropdown
+    attributes:
+      label: Can you build the example app?
+      description: >
+        Try to build the example app (`example/`, see [Example app](https://github.com/gmi-software/react-native-pay/tree/main/example)).
+        **Note:** this separates a problem in the library from a problem in your app's native setup, and is the single most useful thing you can report here.
+      options:
+        - I didn't try (⚠️ your issue may take much longer to get looked at)
+        - Yes, the example app builds fine
+        - 'No, the example app fails to build too'
+      default: 0
+    validations:
+      required: true
+  - type: checkboxes
+    attributes:
+      label: Additional information
+      description: Please check all the boxes that apply
+      options:
+        - label: I am using Expo with a development build
+        - label: I have the New Architecture enabled
+        - label: I retried after a clean build (`expo prebuild --clean`, deleted `ios/Pods` and `android/build`)
+        - label: I checked [Troubleshooting](https://github.com/gmi-software/react-native-pay/blob/main/docs/troubleshooting.md) and my issue is not listed there.
+          required: true
+        - label: I searched for [similar issues in this repository](https://github.com/gmi-software/react-native-pay/issues) and found none.
+          required: true

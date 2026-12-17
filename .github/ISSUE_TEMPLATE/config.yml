@@ -1,0 +1,11 @@
+blank_issues_enabled: false
+contact_links:
+  - name: 📖 Documentation
+    url: https://github.com/gmi-software/react-native-pay#readme
+    about: Installation, platform setup, the payment flow, provider cookbooks and the public API.
+  - name: 🧰 Troubleshooting
+    url: https://github.com/gmi-software/react-native-pay/blob/main/docs/troubleshooting.md
+    about: Buttons that don't show, sheets that close right away, build errors.
+  - name: 🔐 Report a security vulnerability
+    url: https://github.com/gmi-software/react-native-pay/security/advisories/new
+    about: Do not open a public issue. Report it privately through a GitHub security advisory.

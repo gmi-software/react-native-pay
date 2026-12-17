@@ -63,7 +63,7 @@ export const withApplePay: ConfigPlugin<ReactNativePayPluginProps> = (
       WarningAggregator.addWarningIOS(
         '@gmisoftware/react-native-pay',
         `merchantIdentifier "${id}" does not start with "${MERCHANT_ID_PREFIX}". Apple Pay merchant IDs look like "merchant.com.example.app".`,
-        'https://gmi-software.github.io/react-native-pay/docs/setup/ios-apple-pay'
+        'https://github.com/gmi-software/react-native-pay/blob/main/docs/setup/ios-apple-pay.md'
       )
     }
   }
